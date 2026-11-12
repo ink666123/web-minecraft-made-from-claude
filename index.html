@@ -558,6 +558,16 @@ BLOCK.DEEPSLATE = 55; BLOCK.SCULK = 56; BLOCK.SOULLAMP = 57;
     paintTile(4, 6, (i, j) => { const d = Math.max(Math.abs(i - 7.5), Math.abs(j - 7.5)); if (d > 6.5) return hexRGB('#2a2a30'); return pick(LP, Math.max(0, 1 - d / 7) + rnd2(i, j, 74) * .15); });
 }
 BLOCK_UV[55] = Array(6).fill([5, 6]); BLOCK_UV[56] = Array(6).fill([5, 7]); BLOCK_UV[57] = Array(6).fill([4, 6]);
+{
+ const n1 = tn(81), n2 = tn(82), n3 = tn(83), PU = PAL('#9a68a2','#a874b0','#b684be'), IR = PAL('#2a2a2e','#38383d','#46464c','#58585f'), BK = ['#8a2a22','#2a5a8a','#3a7a3a','#8a6a22','#6a2a7a'];
+ paintTile(0, 6, (i, j) => { const d = Math.max(Math.abs(i - 7.5), Math.abs(j - 7.5)), m = Math.abs(i - 7.5) + Math.abs(j - 7.5); if (d > 6.5) return hexRGB('#1a0f2a'); if (m < 2.6) return hexRGB('#f2c92c'); return shade(hexRGB(d > 5.5 ? '#5a2fa0' : '#b02a2a'), .9 + rnd2(i, j, 81) * .2); });
+ paintTile(0, 7, (i, j) => { if (j < 3) return shade(hexRGB('#a02828'), .9 + rnd2(i, j, 82) * .2); if ((i === 5 || i === 10) && (j === 9 || j === 10)) return hexRGB('#4de8e0'); return pick(PAL('#0c0716','#150d26','#1f1438'), n1(i, j)); });
+ paintTile(1, 6, (i, j) => { if (j < 2 || j > 13 || j === 7 || j === 8) return plankPx(i, j); if (i % 3 === 2) return hexRGB('#1a1208'); const k = Math.floor(rnd2(i / 3 | 0, j < 7 ? 1 : 2, 83) * 5); return shade(hexRGB(BK[k]), .85 + rnd2(i, j, 84) * .25); });
+ paintTile(1, 7, (i, j) => { const c = pick(IR, n2(i, j) * .8 + rnd2(i, j, 85) * .3); return (i === 0 || j === 0) ? shade(c, 1.2) : (i === 15 || j === 15) ? shade(c, .8) : c; });
+ paintTile(2, 6, (i, j) => { const r = rnd2(i, j, 86); if (r > .95) return hexRGB('#c070ff'); if (r > .8) return hexRGB('#6a2fa0'); return shade(hexRGB('#0c0814'), .8 + n3(i, j) * .6); });
+ paintTile(2, 7, (i, j) => { if ((j & 7) === 0 || (i & 7) === 0) return hexRGB('#7a4a82'); return pick(PU, n1(i, j) * .8 + rnd2(i, j, 87) * .3); });
+}
+BLOCK_UV[58] = [[0,7],[0,7],[0,6],UV.OBS,[0,7],[0,7]]; BLOCK_UV[59] = [[1,6],[1,6],UV.PLANKS,UV.PLANKS,[1,6],[1,6]]; BLOCK_UV[60] = Array(6).fill([1,7]); BLOCK_UV[61] = Array(6).fill([2,6]); BLOCK_UV[62] = Array(6).fill([2,7]);
 
 // 黑曜石 / 床 / 合成台
 {
@@ -739,7 +749,7 @@ RECIPES_3.push({ in: { [ITEM.PEARL]: 1, [ITEM.BLAZEPOWDER]: 1 }, out: { id: ITEM
 const TOOLS = {}; [[140, 0], [110, 1], [150, 2], [160, 3]].forEach(([b, t]) => ['pick', 'axe', 'shovel', 'sword', 'hoe'].forEach((k, i) => TOOLS[b + i] = { kind: k, tier: t }));
 const NEED_PICK = { 3: 0, 4: 0, 8: 0, 31: 0, 32: 1, 33: 2, 39: 3, 40: 0 };
 function toolDmg() {
-    const T = TOOLS[slots[currentSlot]?.id], b = T ? (T.kind === 'sword' ? [5, 6, 7, 8] : [4, 5, 6, 7])[T.tier] : 3;
+    const T = TOOLS[slots[currentSlot]?.id], b = T ? (T.kind === 'sword' ? [5, 6, 7, 8] : [4, 5, 6, 7])[T.tier] + (slots[currentSlot].id >= 1000 ? 3 : 0) : 3;
     if (!player.onGround && player.vel.y < 0 && !godMode && !liqAt(player.pos.x, player.pos.y + .5, player.pos.z, isW)) { critFx(); return Math.ceil(b * 1.5); }
     return b;
 }
@@ -903,7 +913,7 @@ function meatIcon(g, id) {
     flushCells(g, cells, '#26120a');
 }
 const iconCanvasCache = new Map(), iconUrlCache = new Map();
-function iconCanvas(id) {
+function iconCanvas(id) { if (id >= 1000) id -= 1000;
     if (iconCanvasCache.has(id)) return iconCanvasCache.get(id);
     const c = document.createElement('canvas'); c.width = c.height = 16;
     const g = c.getContext('2d');
@@ -927,6 +937,10 @@ function iconCanvas(id) {
     else if (id === ITEM.EYE) { g.fillStyle = '#0b3d2e'; g.fillRect(5, 3, 6, 10); g.fillRect(3, 5, 10, 6); g.fillRect(4, 4, 8, 8); g.fillStyle = '#1f9e78'; g.fillRect(5, 5, 6, 6); g.fillRect(4, 6, 8, 4); g.fillStyle = '#7ff0c8'; g.fillRect(6, 6, 4, 4); g.fillStyle = '#04120c'; g.fillRect(7, 7, 2, 2); g.fillStyle = '#e6fff6'; g.fillRect(6, 6, 1, 1); }
     else if (id === ITEM.FLINT) { g.fillStyle = '#1b1b20'; g.fillRect(4, 8, 8, 5); g.fillRect(6, 5, 5, 4); g.fillRect(8, 3, 2, 3); g.fillStyle = '#44444e'; g.fillRect(5, 9, 5, 2); g.fillRect(7, 6, 2, 2); g.fillStyle = '#8e8e9c'; g.fillRect(6, 9, 1, 1); g.fillRect(8, 6, 1, 1); }
     else if (id === ITEM.FLINTSTEEL) { g.fillStyle = '#26262b'; g.fillRect(8, 2, 5, 7); g.fillStyle = '#4c4c56'; g.fillRect(9, 3, 3, 4); g.fillStyle = '#9a9aa4'; g.fillRect(2, 8, 9, 5); g.fillStyle = '#6a6a74'; g.fillRect(3, 9, 7, 3); g.fillStyle = '#d8d8e0'; g.fillRect(2, 8, 9, 1); }
+    else if (id === 173 || id === 174) { const c = id === 173 ? ['#6a3a1c', '#8a5a2c'] : ['#3a1a6a', '#7a3ac0']; g.fillStyle = '#1a1020'; g.fillRect(3, 2, 10, 12); g.fillStyle = c[0]; g.fillRect(4, 3, 9, 10); g.fillStyle = '#e8e0c8'; g.fillRect(5, 4, 7, 8); g.fillStyle = c[1]; g.fillRect(4, 3, 2, 10); if (id === 174) { g.fillStyle = '#d8a0ff'; g.fillRect(8, 6, 2, 3); } }
+    else if (id === 170) { g.fillStyle = '#5a3a1a'; g.fillRect(2, 6, 12, 3); g.fillRect(6, 9, 3, 6); g.fillStyle = '#c8c8d0'; g.fillRect(3, 3, 1, 9); g.fillRect(12, 3, 1, 9); g.fillRect(3, 3, 10, 1); g.fillStyle = '#dddddd'; g.fillRect(7, 4, 2, 4); }
+    else if (id === 171) { g.fillStyle = '#6e6a82'; for (let i = 0; i < 6; i++) { g.fillRect(2 + i, 3 + i, 2, 8 - i); g.fillRect(12 - i, 3 + i, 2, 8 - i); } g.fillStyle = '#a8a4c0'; g.fillRect(7, 2, 2, 3); }
+    else if (id === 172) { g.fillStyle = '#d8d0b0'; g.fillRect(7, 5, 2, 9); g.fillStyle = '#d33333'; g.fillRect(6, 3, 4, 3); g.fillRect(7, 2, 2, 1); g.fillStyle = '#ffd23a'; g.fillRect(7, 14, 2, 2); }
     else if (FOOD[id]) meatIcon(g, id);
     else if (id === ITEM.STICK) stickIcon(g);
     else if (id >= ITEM.PICKAXE && id <= ITEM.SWORD) { g.fillStyle='#777'; g.fillRect(7,2,3,9); g.fillStyle='#8b5a2b'; g.fillRect(7,10,3,5); }
@@ -951,7 +965,7 @@ function extraIcon(g, id) {
     const BK = [[3,3,10,2,'#d8d8d8'],[4,5,8,8,'#aaaaaa'],[5,13,6,1,'#888888']]; S[135] = [...BK, [5,4,6,1,'#555555']]; S[136] = [...BK, [5,4,6,2,'#3f76e4']]; S[137] = [...BK, [5,4,6,2,'#ff7a12'], [6,4,3,1,'#ffd23a']];
     for (const [x, y, w, h, c] of S[id]) { g.fillStyle = c; g.fillRect(x, y, w, h); }
 }
-function getIcon(id) { if (!iconUrlCache.has(id)) iconUrlCache.set(id, makeIconURL(id)); return iconUrlCache.get(id); }
+function getIcon(id) { if (!iconUrlCache.has(id)) iconUrlCache.set(id, makeIconURL(id >= 1000 ? id - 1000 : id)); return iconUrlCache.get(id); }
 
 // DOM
 const css = document.createElement('style');
@@ -1065,7 +1079,7 @@ tableScreen.addEventListener('mousedown', e => {
     throwItem(cursor.id, n); cursor.n -= n; if (cursor.n <= 0) cursor = null; updateHotbar();
 });
 function paint(el, st) {
-    el.firstChild.style.backgroundImage = st ? `url(${getIcon(st.id)})` : '';
+    el.firstChild.style.backgroundImage = st ? `url(${getIcon(st.id)})` : ''; el.firstChild.style.filter = st && st.id >= 1000 ? 'drop-shadow(0 0 3px #b060ff) brightness(1.2)' : '';
     el.lastChild.textContent = st && st.n > 1 ? st.n : '';
     el.title = st ? NAMES[st.id] || '' : '';
 }
@@ -1328,6 +1342,8 @@ HARDNESS[46] = .05; NAMES[46] = '火把'; HARDNESS[31] = 3; HARDNESS[32] = 3.5; 
 HARDNESS[47] = 2; HARDNESS[48] = 3; HARDNESS[49] = 3; HARDNESS[50] = HARDNESS[51] = HARDNESS[52] = Infinity; HARDNESS[53] = 2.5; HARDNESS[54] = 2; NEED_PICK[47] = NEED_PICK[48] = NEED_PICK[53] = NEED_PICK[54] = 0; NEED_PICK[49] = 1;
 Object.assign(NAMES, { 55: '深板岩磚', 56: '幽匿方塊', 57: '靈魂燈' });
 HARDNESS[55] = 4; HARDNESS[56] = .6; HARDNESS[57] = .3; NEED_PICK[55] = 0; DROPS[56] = BLOCK.AIR; DROPS[57] = 57;
+Object.assign(NAMES, { 58: '附魔台', 59: '書櫃', 60: '鐵砧', 61: '龍蛋', 62: '紫珀塊', 170: '弩', 171: '鞘翅', 172: '煙火火箭', 173: '書', 174: '附魔書' });
+HARDNESS[58] = 3; HARDNESS[59] = 1; HARDNESS[60] = 3; HARDNESS[61] = 3; HARDNESS[62] = 2; NEED_PICK[62] = 0; NEED_PICK[60] = 0;
 let hp = 20, hunger = 20, lastHurt = 0, regenT = 0, hungerT = 0;
 let respawnPoint = null, dragonDefeated = false, witherT = 0, witherAcc = 0, bowDrawing = false, bowT = 0;   // 床的重生點、終界龍是否已被擊敗
 const heartsEl = document.getElementById('hearts'), hungerEl = document.getElementById('hunger'), hurtEl = document.getElementById('hurt');
@@ -1504,6 +1520,8 @@ function fillChestAt(wx, y, wz, kind) {   // 箱子戰利品：以座標當亂�
     const add = (id, lo, hi, p) => { if (r() < (p === undefined ? 1 : p)) items.push({ id, n: lo + Math.floor(r() * (hi - lo + 1)) }); };
     if (kind === 'fort') { add(ITEM.DIAMOND, 1, 2, .45); add(ITEM.IRON, 2, 6, .9); add(ITEM.COAL, 3, 8, .7); add(BLOCK.GOLDB, 1, 2, .5); add(BLOCK.NBRICK, 6, 16, .9); add(ITEM.GOLD, 2, 5, .35); add(ITEM.BOW, 1, 1, .2); add(ITEM.ARROW, 4, 12, .4); add(ITEM.FLINT, 1, 3, .5); add(ITEM.BREAD, 2, 5, .6); }
     else if (kind === 'bast') { add(BLOCK.GOLDB, 3, 8, 1); add(ITEM.GOLD, 6, 14, 1); add(ITEM.DIAMOND, 1, 3, .7); add(ITEM.EMERALD, 1, 4, .5); add(ITEM.IRON, 3, 8, .8); add(BLOCK.BLACKSTONE, 8, 20, .9); add(ITEM.DBOOTS, 1, 1, .15); add(ITEM.DHELM, 1, 1, .1); add(ITEM.PORK, 3, 8, .6); }
+    else if (kind === 'ship') { add(171, 1, 1, 1); add(172, 4, 12, .9); add(174, 1, 1, .7); add(ITEM.EMERALD, 2, 6, .8); add(ITEM.DIAMOND, 1, 3, .7); add(ITEM.GOLD, 3, 8, .6); }
+    else if (kind === 'endc') { add(170, 1, 1, .4); add(172, 2, 8, .7); add(173, 2, 5, .8); add(174, 1, 1, .45); add(ITEM.DIAMOND, 1, 4, .7); add(ITEM.IRON, 4, 10, .9); add(ITEM.EMERALD, 2, 6, .8); add(62, 8, 20, .7); add(ITEM.ARROW, 6, 16, .7); }
     else { add(ITEM.DIAMOND, 1, 3, .6); add(ITEM.IRON, 3, 9, .9); add(ITEM.BREAD, 3, 8, .9); add(ITEM.COAL, 4, 10, .8); add(BLOCK.SBRICK, 8, 16, .6); }
     const arr = Array(27).fill(null); for (const it of items) { let i = Math.floor(r() * 27), t = 0; while (arr[i] && t++ < 27) i = (i + 1) % 27; arr[i] = it; }
     chestData.set(key, arr);
@@ -1601,6 +1619,37 @@ function genStronghold(ch, ox, oz) {   // 主世界地下的石磚要塞：13×1
         if (ax === 6 && az === 0) { P(0, BLOCK.CHESTB); fillChestAt(wx, y0, wz, 'strong'); }
     }
 }
+const ENDISL = [[69, 58], [-45, -78], [-96, -17]], RING16 = (() => { const r = []; for (let x = -2; x <= 2; x++) r.push([x, -2]); for (let z = -1; z <= 2; z++) r.push([2, z]); for (let x = 1; x >= -2; x--) r.push([x, 2]); for (let z = 1; z >= -1; z--) r.push([-2, z]); return r; })();
+function endOuter(ch, x, z, wx, wz) {
+    for (const [ix, iz] of ENDISL) {
+        const dx = wx - END_X0 - ix, dz = wz - iz, d = Math.hypot(dx, dz); if (d > 24) continue;
+        for (let y = Math.max(1, Math.round(40 - (24 - d) * .55)); y <= 40; y++) ch.setBlock(x, y, z, BLOCK.ENDSTONE);
+        if (ix === 69) endCity(ch, x, z, dx, dz, wx, wz);
+    }
+}
+function endCity(ch, x, z, dx, dz, wx, wz) {   // 紫珀大廳 + 螺旋塔 + 天橋 + 飛船
+    if (dx < -6 || dx > 22 || dz < -6 || dz > 6) return;
+    const P = (y, b) => ch.setBlock(x, y, z, b), U = 62, A = 0, ax = Math.abs(dx), az = Math.abs(dz), R = Math.max(ax, az);
+    if (R <= 6) {
+        P(41, U);
+        if (R === 6) { const door = dz === -6 && ax <= 1; for (let y = 42; y <= 45; y++) P(y, door && y <= 43 ? A : (y === 44 && (dx + dz) % 2 === 0) ? A : U); P(46, U); }
+        else {
+            for (let y = 42; y <= 45; y++) P(y, A);
+            if (R > 3) { P(46, U); if (ax === 4 && az === 4) P(45, BLOCK.GLOWSTONE); if ((dx === 0 && dz === 5) || (dx === -5 && dz === 0)) { P(42, BLOCK.CHESTB); fillChestAt(wx, 42, wz, 'endc'); } }
+        }
+    }
+    if (R <= 3) {
+        for (let y = 46; y <= 58; y++) { const win = (y === 50 || y === 51) && (dx === 0 || dz === 0), door = dx === 3 && dz === 0 && (y === 55 || y === 56); P(y, R === 3 && !win && !door ? U : A); }
+        P(59, U); if ((ax <= 1 && az <= 1) || (dx === 2 && dz === 0)) P(54, U);
+        if (R === 2) { const i = RING16.findIndex(c => c[0] === dx && c[1] === dz); if (i >= 0 && i < 12) P(42 + i, U); }
+    }
+    if (az === 0 && dx >= 4 && dx <= 8) P(54, U);
+    if (dx >= 9 && dx <= 21 && az <= 2) {
+        P(54, U);
+        for (let y = 55; y <= 57; y++) { const edge = az === 2 || dx === 9 || dx === 21, gate = dx === 9 && dz === 0; P(y, edge && !gate && y <= 56 ? U : A); }
+        if (dx === 19 && dz === 0) { P(55, BLOCK.CHESTB); fillChestAt(wx, 55, wz, 'ship'); }
+    }
+}
 const ACREG = 448;
 const cityInfo = (rx, rz) => sHash(rx, rz, 41) > .55 ? null : { x: rx * ACREG + 100 + Math.floor(sHash(rx, rz, 42) * 240), z: rz * ACREG + 100 + Math.floor(sHash(rx, rz, 43) * 240), y0: 8 };
 function genAncient(ch, ox, oz) {
@@ -1689,7 +1738,7 @@ class Chunk {
     genEnd(rnd) {   // 終界：浮空的終界石主島、10 根黑曜石柱、回主世界的出口傳送門、玩家抵達用的黑曜石平台
         const ox = this.cx * CHUNK_SIZE, oz = this.cz * CHUNK_SIZE, N = noiseGen;
         for (let x = 0; x < CHUNK_SIZE; x++) for (let z = 0; z < CHUNK_SIZE; z++) {
-            const wx = ox + x, wz = oz + z, dx = wx - END_X0, dz = wz, d = Math.hypot(dx, dz); if (d > 56) continue;
+            const wx = ox + x, wz = oz + z, dx = wx - END_X0, dz = wz, d = Math.hypot(dx, dz); if (d > 56) { endOuter(this, x, z, wx, wz); continue; }
             const nz = N.noise2D(wx * .08, wz * .08) * 2, top = Math.round(d < 32 ? 40 + nz * .4 : 40 - (d - 32) * .55 + nz), bot = Math.round(40 - Math.max(0, 50 - d) * .55 + nz);
             for (let y = Math.max(1, bot); y <= Math.min(top, 62); y++) this.setBlock(x, y, z, BLOCK.ENDSTONE);
             for (let k = 0; k < 10; k++) {
@@ -2041,7 +2090,7 @@ function updatePhysics(dt) {
         player.pos.z += player.kz * dt; if (checkCollision(player.pos)) { player.pos.z -= player.kz * dt; player.kz = 0; }
         const f = Math.pow(0.02, dt); player.kx *= f; player.kz *= f; if (Math.abs(player.kx) < .1) player.kx = 0; if (Math.abs(player.kz) < .1) player.kz = 0;
     }
-    player.vel.y -= 25 * dt;
+    fwTick(dt); if (!elytraTick(dt)) player.vel.y -= 25 * dt;
     if (liqAt(player.pos.x, player.pos.y + .5, player.pos.z, isW)) { player.vel.y *= Math.max(0, 1 - 4 * dt); player.vel.y = Math.max(player.vel.y, -3); if (keys['Space']) player.vel.y = 3.5; player.fallFrom = player.pos.y; }
     // 在水面撞到岸邊/井口時自動往上推並朝牆移動，爬出水面
     { const wx = Math.floor(player.pos.x), wz = Math.floor(player.pos.z), wy = player.pos.y;
@@ -2618,11 +2667,11 @@ function setAvatarArmor(r, ar) {   // 在玩家模型上顯示護甲與盾牌
     for (const [m, p] of r.armM || []) { p.remove(m); m.geometry.dispose(); }
     r.armM = []; const lg = r.g.userData.legs, G = r.g;
     const add = (par, w, h, d, x, y, z, c) => { const m = new THREE.Mesh(texGeo(w, h, d), _ac[c] || (_ac[c] = new THREE.MeshLambertMaterial({ map: mobTex(c, c === 0x8a5a2a ? 'wood' : c === 0xb02e26 ? 'cloth' : 'metal') }))); m.position.set(x, y, z); par.add(m); r.armM.push([m, par]); };
-    const pal = id => id >= 124 ? WORN_PAL.dia : WORN_PAL.iron;
+    const pal = id => id % 1000 >= 124 ? WORN_PAL.dia : WORN_PAL.iron;
     if (ar[0]) { const [D, B, L] = pal(ar[0]);   // 頭盔：圓頂、頂脊、護頰、護鼻
         add(G, .6, .16, .6, 0, 1.94, 0, B); add(G, .12, .08, .46, 0, 2.04, 0, L); add(G, .6, .48, .1, 0, 1.7, -.26, B); add(G, .1, .48, .52, -.28, 1.7, 0, B); add(G, .1, .48, .52, .28, 1.7, 0, B);
         add(G, .6, .09, .08, 0, 1.85, .28, D); add(G, .1, .2, .14, -.3, 1.56, .17, D); add(G, .1, .2, .14, .3, 1.56, .17, D); add(G, .07, .24, .05, 0, 1.7, .285, D); add(G, .6, .04, .6, 0, 1.87, 0, L); }
-    if (ar[1]) { const [D, B, L] = pal(ar[1]);   // 胸甲：胸板、腰帶、胸章、護肩、護臂
+    if (ar[1] === 171) { add(G, .6, 1.0, .06, -.4, 1.1, -.22, 0x8e8aa0); add(G, .6, 1.0, .06, .4, 1.1, -.22, 0x8e8aa0); } else if (ar[1]) { const [D, B, L] = pal(ar[1]);   // 胸甲：胸板、腰帶、胸章、護肩、護臂
         add(G, .6, .46, .36, 0, 1.17, 0, B); add(G, .58, .24, .34, 0, .82, 0, D); add(G, .62, .07, .38, 0, .95, 0, L); add(G, .2, .2, .04, 0, 1.2, .19, L); add(G, .34, .07, .34, 0, 1.42, 0, D);
         for (const a of [lg[2].p, lg[3].p]) { add(a, .36, .12, .36, 0, -.03, 0, B); add(a, .37, .05, .37, 0, -.1, 0, D); add(a, .26, .2, .26, 0, -.22, 0, B); add(a, .28, .04, .28, 0, -.5, 0, L); add(a, .27, .16, .27, 0, -.58, 0, D); } }
     if (ar[2]) { const [D, B, L] = pal(ar[2]);   // 護腿：腰帶、大腿甲、護膝
@@ -2710,12 +2759,12 @@ function spawnProj(kind, owner, x, y, z, vx, vy, vz, dmg) {
 }
 function takeOne(id) { for (let i = 0; i < slots.length; i++) { const s = slots[i]; if (s && s.id === id) { if (--s.n <= 0) slots[i] = null; updateHotbar(); return true; } } return false; }
 function fireBow() {   // 放開右鍵：拉得越久越快越痛（滿弓約 9 點）
-    const power = Math.min(1, bowT / .9), st = slots[currentSlot]; bowDrawing = false; bowBar.style.display = 'none';
-    if (!st || st.id !== ITEM.BOW || power < .15) return;
+    const st = slots[currentSlot], power = Math.min(1, bowT / (st && st.id === 170 ? 1.2 : .9)); bowDrawing = false; bowBar.style.display = 'none';
+    if (!st || (st.id !== ITEM.BOW && st.id !== 170) || power < (st.id === 170 ? 1 : .15)) return;
     if (!godMode && !takeOne(ITEM.ARROW)) { toast('沒有箭矢'); return; }
     _dir.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize(); const sp = 12 + power * 34, c = camera.position;
     const ax = c.x + _dir.x * .7, ay = c.y + _dir.y * .7 - .1, az = c.z + _dir.z * .7;
-    spawnProj('arrow', 'player', ax, ay, az, _dir.x * sp, _dir.y * sp, _dir.z * sp, 2 + power * 7); sfx('throw');
+    spawnProj('arrow', 'player', ax, ay, az, _dir.x * sp, _dir.y * sp, _dir.z * sp, st.id === 170 ? 11 : 2 + power * 7); sfx('throw');
     if (isClient) netSend({ t: 'pa', x: ax, y: ay, z: az, vx: _dir.x * sp, vy: _dir.y * sp, vz: _dir.z * sp });   // 讓房主和其他訪客也看得到這支箭
 }
 function shootArrowAt(m, tp) {   // 骷髏射箭（有預判重力與一點誤差）
@@ -2756,8 +2805,8 @@ function projHitMob(q) {
 function updateProjectiles(dt) {
     if (isClient) updateClientProjs();
     if (bowDrawing) {
-        if (invOpen || chatOpen || slots[currentSlot]?.id !== ITEM.BOW) bowDrawing = false;
-        else { bowT += dt; bowBar.style.display = 'block'; bowBar.firstChild.style.width = Math.min(1, bowT / .9) * 100 + '%'; }
+        if (invOpen || chatOpen || ![ITEM.BOW, 170].includes(slots[currentSlot]?.id)) bowDrawing = false;
+        else { bowT += dt; bowBar.style.display = 'block'; bowBar.firstChild.style.width = Math.min(1, bowT / (slots[currentSlot]?.id === 170 ? 1.2 : .9)) * 100 + '%'; }
     }
     if (!bowDrawing) bowBar.style.display = 'none';
     for (let i = projs.length - 1; i >= 0; i--) {
@@ -2883,8 +2932,9 @@ function updateMobs(dt) {
                 if (m.type === 'skeleton' || m.type === 'witherskel') { if (Math.random() < .7) spawnDrop(ITEM.BONE, 1 + Math.floor(Math.random() * 2), m.pos.x, m.pos.y + .5, m.pos.z); if (m.type === 'skeleton') { if (Math.random() < .6) spawnDrop(ITEM.ARROW, 1 + Math.floor(Math.random() * 3), m.pos.x, m.pos.y + .5, m.pos.z); if (Math.random() < .08) spawnDrop(ITEM.BOW, 1, m.pos.x, m.pos.y + .5, m.pos.z); } else if (Math.random() < .5) spawnDrop(ITEM.COAL, 1, m.pos.x, m.pos.y + .5, m.pos.z); }
                 if (m.type === 'blaze' && Math.random() < .7) spawnDrop(ITEM.BLAZEROD, 1, m.pos.x, m.pos.y + .5, m.pos.z);
                 if (m.type === 'pigman' && Math.random() < .3) spawnDrop(ITEM.GOLD, 1, m.pos.x, m.pos.y + .5, m.pos.z);
+                if (m.type === 'pillager' && Math.random() < .2) spawnDrop(170, 1, m.pos.x, m.pos.y + .5, m.pos.z);
                 if (m.type === 'enderman' && Math.random() < .75) spawnDrop(ITEM.PEARL, 1, m.pos.x, m.pos.y + .5, m.pos.z);
-                if (m.type === 'dragon') { dragonDefeated = true; toast('終界龍被擊敗了！'); spawnDrop(ITEM.EMERALD, 8, END_X0 + .5, 44, .5); spawnDrop(ITEM.DIAMOND, 4, END_X0 + .5, 44, .5); }
+                if (m.type === 'dragon') { dragonDefeated = true; toast('終界龍被擊敗了！'); setBlockGlobal(END_X0, 42, 0, 61); spawnDrop(ITEM.EMERALD, 8, END_X0 + .5, 44, .5); spawnDrop(ITEM.DIAMOND, 4, END_X0 + .5, 44, .5); }
             }
             removeMob(i); continue;
         }
@@ -2991,7 +3041,7 @@ function updateMining(dt) {
     const id = getBlockGlobal(mining.x, mining.y, mining.z);
     const held = slots[currentSlot]?.id, T = TOOLS[held]; let hard = godMode ? .02 : (HARDNESS[id] ?? 1);
     const kind = (id === 3 || id === 4 || id === 8 || id === 31 || id === 32 || id === 33 || id === 39 || id === 40 || id === 42) ? 'pick' : (id === 5 || id === 6 || id === 12 || id === 14 || id === 34) ? 'axe' : (id === 2 || id === 1 || id === 9 || id === 13 || id === 15 || id === 16 || id === 41 || id === 45) ? 'shovel' : '';
-    if (T && T.kind === kind) hard /= [2, 4, 6, 8][T.tier]; mining.p += dt / hard;
+    if (T && T.kind === kind) hard /= [2, 4, 6, 8][T.tier] * (held >= 1000 ? 1.6 : 1); mining.p += dt / hard;
     col.setRGB(Math.min(mining.p, 1), 0, 0);
     mining.tk = (mining.tk || 0) - dt; if (mining.tk <= 0 && mining.p < 1) { mining.tk = .22; sfx('dig', matOf(id)); }
     if (mining.p >= 1) {
@@ -3056,14 +3106,17 @@ window.addEventListener('mousedown', (e) => {
         const vm = findMob(); if (vm && vm.type === 'villager') { openTrade(vm); return; }
         if (vm && vm.type === 'piglin' && tradePiglin(vm)) return;
         const st = slots[currentSlot];
-        if (st && st.id === ITEM.BOW) { bowDrawing = true; bowT = 0; return; }
+        if (st && (st.id === ITEM.BOW || st.id === 170)) { bowDrawing = true; bowT = 0; return; }
         if (st && st.id >= 135 && st.id <= 137) { useBucket(st); return; }
         if (st && st.id === ITEM.FLINTSTEEL) { useFlintSteel(); return; }
+        if (st && st.id === 172) { useFirework(); return; }
         if (st && FOOD[st.id]) { if(eatSelected()) { if(hp<20){hp=Math.min(20,hp+2);drawHearts();} } return; }
     }
     if (!targetBlock) return;
     if (e.button === 2) {
         if(useEyeOnFrame(targetBlock)) return;
+        if(getBlockGlobal(targetBlock.x,targetBlock.y,targetBlock.z)===58){openEnchant(targetBlock);return;}
+        if(getBlockGlobal(targetBlock.x,targetBlock.y,targetBlock.z)===60){openAnvil();return;}
         if(getBlockGlobal(targetBlock.x,targetBlock.y,targetBlock.z)===BLOCK.CRAFT){openTable();return;}
         if(getBlockGlobal(targetBlock.x,targetBlock.y,targetBlock.z)===BLOCK.CHESTB){openChest(targetBlock);return;}
         if(getBlockGlobal(targetBlock.x,targetBlock.y,targetBlock.z)===BLOCK.BED){useBed(targetBlock);return;}
@@ -3160,7 +3213,7 @@ function runCmd(s) {
     else if (cmd === 'summon') {
         if (isClient) return say('只有房主可以召喚'); if (!['warden', 'pillager', 'witch', 'ravager'].includes(arg)) return say('用法：/summon warden|pillager|witch|ravager');
         _dir.set(0, 0, -1).applyQuaternion(camera.quaternion); makeMob(arg, player.pos.x + _dir.x * 6, player.pos.y + 1, player.pos.z + _dir.z * 6);
-    } else say('未知指令：/' + cmd);
+    } else if (cmd === 'endcity') { say('終界城：X ' + (END_X0 + 69) + '  Y 41  Z 58（在終界主島外圍，需搭橋過去；旁邊的飛船有鞘翅）'); } else say('未知指令：/' + cmd);
 }
 
 // ---- 聊天 ----
@@ -3563,6 +3616,78 @@ function updateMaps(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = .1; mapBudget = 6;
     drawMap(miniCv, player.pos.x, player.pos.z, 2, false);
     if (bigOpen) { mapBudget = 24; drawMap(bigCv, player.pos.x, player.pos.z, bigScale, true); }
+}
+{
+    const O = BLOCK.OBS, W = ITEM.WHEAT, I = ITEM.IRON, S = ITEM.STICK, Pk = BLOCK.PLANKS;
+    RECIPES_3.push({ p: ['W', 'W', 'W'], k: { W }, out: { id: 173, n: 1 } }, { p: ['PPP', 'BBB', 'PPP'], k: { P: Pk, B: 173 }, out: { id: 59, n: 1 } },
+        { p: [' B ', 'DOD', 'OOO'], k: { B: 173, D: ITEM.DIAMOND, O }, out: { id: 58, n: 1 } }, { p: ['III', ' I ', 'III'], k: { I }, out: { id: 60, n: 1 } },
+        { p: ['SIS', 'WFW', ' S '], k: { S, I, W, F: ITEM.FLINT }, out: { id: 170, n: 1 } }, { in: { [ITEM.BLAZEPOWDER]: 1, [W]: 1 }, out: { id: 172, n: 3 } });
+    for (const id of Object.keys(TOOLS).map(Number)) if (id < 1000) { TOOLS[id + 1000] = TOOLS[id]; NAMES[id + 1000] = '附魔' + NAMES[id]; }
+    for (let id = 120; id <= 127; id++) { DEF[id + 1000] = DEF[id] + 1; NAMES[id + 1000] = '附魔' + NAMES[id]; }
+    for (const [k, a] of [['head', 120], ['chest', 121], ['legs', 122], ['feet', 123]]) ARMOR_OK[k].push(a + 1000, a + 1004);
+    ARMOR_OK.chest.push(171);
+}
+const isEnchantable = id => id < 1000 && (!!TOOLS[id] || (id >= 120 && id <= 127));
+function openMenu(render) {
+    tradeOpen = true; invOpen = true; mouseDown = false; for (const k in keys) keys[k] = false; document.exitPointerLock();
+    const r = () => {
+        const m = render(); tradeEl.innerHTML = ''; const h = document.createElement('div'); h.style.cssText = 'font-size:32px;margin-bottom:12px'; h.textContent = m.title; tradeEl.appendChild(h);
+        for (const [t, ok, fn] of m.items) { const b = document.createElement('div'); b.className = 'mc-btn'; b.style.opacity = ok ? 1 : .45; b.textContent = t; b.onclick = () => { if (!ok) return; fn(); updateHotbar(); r(); }; tradeEl.appendChild(b); }
+        const c = document.createElement('div'); c.className = 'mc-btn'; c.textContent = '關閉'; c.onclick = closeTrade; tradeEl.appendChild(c);
+    };
+    r(); tradeEl.classList.remove('hidden');
+}
+const enchantable = () => [...new Set(slots.filter(s => s && isEnchantable(s.id)).map(s => s.id))];
+function openEnchant(tb) {
+    let n = 0; for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if ((Math.abs(dx) === 2 || Math.abs(dz) === 2)) for (let dy = 0; dy <= 1; dy++) if (getBlockGlobal(tb.x + dx, tb.y + dy, tb.z + dz) === 59) n++;
+    n = Math.min(15, n); const cost = Math.max(1, 4 - Math.floor(n / 4));
+    openMenu(() => {
+        const em = countItem(ITEM.EMERALD), items = [];
+        for (const id of enchantable()) items.push([NAMES[id] + ' → 附魔（' + cost + ' 綠寶石）', em >= cost, () => { takeItem(ITEM.EMERALD, cost); takeItem(id, 1); addItem(id + 1000, 1); sfx('armor'); }]);
+        items.push(['書 → 附魔書（2 綠寶石）', countItem(173) > 0 && em >= 2, () => { takeItem(173, 1); takeItem(ITEM.EMERALD, 2); addItem(174, 1); sfx('armor'); }]);
+        return { title: '附魔台　書櫃 ' + n + '（越多越便宜）　綠寶石 ' + em, items };
+    });
+}
+function openAnvil() {
+    openMenu(() => {
+        const bk = countItem(174), items = enchantable().map(id => ['附魔書 + ' + NAMES[id] + ' → 附魔' + NAMES[id], bk > 0, () => { takeItem(174, 1); takeItem(id, 1); addItem(id + 1000, 1); sfx('place', 'stone'); }]);
+        return { title: '鐵砧　附魔書：' + bk, items };
+    });
+}
+let gliding = false, glideSp = 0, spUp = true; const fwBursts = [];
+function elytraTick(dt) {
+    if (!keys['Space']) spUp = true; else if (player.onGround) spUp = false;
+    if (!(armor.chest && armor.chest.id === 171) || godMode || player.onGround || liqAt(player.pos.x, player.pos.y + .5, player.pos.z, isW)) { gliding = false; return false; }
+    if (!gliding) { if (keys['Space'] && spUp && player.vel.y < -1) { gliding = true; glideSp = 10; toast('滑翔中（看向下方加速，右鍵煙火加速）'); } else return false; }
+    _dir.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+    glideSp = Math.max(7, Math.min(44, glideSp + (-_dir.y * 22 - glideSp * .08 - 1.2) * dt));
+    const vx = _dir.x * glideSp, vz = _dir.z * glideSp; let crash = false;
+    player.vel.y = _dir.y * glideSp - 1.2; player.fallFrom = player.pos.y;
+    player.pos.x += vx * dt; if (checkCollision(player.pos)) { player.pos.x -= vx * dt; crash = true; }
+    player.pos.z += vz * dt; if (checkCollision(player.pos)) { player.pos.z -= vz * dt; crash = true; }
+    if (crash) { if (glideSp > 14) hurt(Math.round((glideSp - 12) / 2), undefined, undefined, true); glideSp = 7; gliding = false; return false; }
+    return true;
+}
+function fwBurst(x, y, z, n) {
+    const pos = new Float32Array(n * 3), vel = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color().setHSL(Math.random(), 1, .6);
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), sp = 3 + Math.random() * 5; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; vel[i * 3] = Math.sin(b) * Math.cos(a) * sp; vel[i * 3 + 1] = Math.cos(b) * sp; vel[i * 3 + 2] = Math.sin(b) * Math.sin(a) * sp; col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size: .35, vertexColors: true, transparent: true, depthWrite: false, fog: false })); p.frustumCulled = false; scene.add(p); fwBursts.push({ p, pos, vel, t: 0, n });
+}
+function fwTick(dt) {
+    for (let i = fwBursts.length - 1; i >= 0; i--) {
+        const b = fwBursts[i]; b.t += dt;
+        for (let k = 0; k < b.n; k++) { b.vel[k * 3 + 1] -= 6 * dt; for (let a = 0; a < 3; a++) b.pos[k * 3 + a] += b.vel[k * 3 + a] * dt; }
+        b.p.geometry.attributes.position.needsUpdate = true; b.p.material.opacity = Math.max(0, 1 - b.t / 1.6);
+        if (b.t > 1.6) { scene.remove(b.p); b.p.geometry.dispose(); b.p.material.dispose(); fwBursts.splice(i, 1); }
+    }
+}
+function useFirework() {
+    const st = slots[currentSlot]; if (!st || st.id !== 172) return;
+    if (!godMode) { st.n--; if (st.n <= 0) slots[currentSlot] = null; updateHotbar(); }
+    sfx('boom', 0, .25);
+    if (gliding) { glideSp = Math.min(46, glideSp + 16); fwBurst(player.pos.x, player.pos.y + 1, player.pos.z, 24); }
+    else { _dir.set(0, 0, -1).applyQuaternion(camera.quaternion); fwBurst(player.pos.x + _dir.x * 4, player.pos.y + 12, player.pos.z + _dir.z * 4, 60); }
 }
 function gameLoop() {
     requestAnimationFrame(gameLoop);
