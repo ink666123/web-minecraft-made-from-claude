@@ -199,7 +199,7 @@ const { sfx, sfxAt, stepTick, feetMat, matOf, ambientTick, remoteBlockSnd } = ((
                 tone((de ? 110 : hu ? 200 : 90) * r, de ? 30 : 50, de ? 1.8 : hu ? .5 : 1.1, 'sawtooth', .42 * v, { ...o, lp: 600, vib: [4, 5] }); noise(.6, 'lowpass', 500, 120, .8, .25 * v, { ...o }); break;
             case 'enderman':
                 tone((hu ? 700 : 380) * r, hu ? 300 : 900, hu ? .4 : .5, 'sine', .22 * v, { ...o, vib: [22, 30] }); tone((hu ? 500 : 190) * r, hu ? 200 : 450, .45, 'triangle', .15 * v, { ...o, t: .05 }); break;
-            case 'cow':
+            case 'cow': case 'ravager':
                 tone((de ? 150 : hu ? 190 : 120) * r, de ? 45 : hu ? 110 : 85, de ? .9 : hu ? .35 : .75, 'sawtooth', .28 * v, { ...o, lp: 800, vib: [5, 6] }); break;
             case 'sheep':
                 tone((de ? 420 : hu ? 480 : 360) * r, de ? 120 : hu ? 380 : 300, de ? .6 : hu ? .3 : .55, 'sawtooth', .2 * v, { ...o, lp: 1400, vib: [26, 28] }); break;
@@ -217,7 +217,7 @@ const { sfx, sfxAt, stepTick, feetMat, matOf, ambientTick, remoteBlockSnd } = ((
                 if (de) tone(110 * r, 38, 1, 'sawtooth', .28 * v, { ...o, lp: 500, vib: [6, 10] });
                 else if (hu) tone(160 * r, 95, .3, 'sawtooth', .25 * v, { ...o, lp: 600 });
                 else { tone(115 * r, 78 * r, .8, 'sawtooth', .26 * v, { ...o, lp: 520, vib: [7, 14] }); noise(.7, 'lowpass', 420, 200, .8, .16 * v, o); } break;
-            case 'villager':
+            case 'villager': case 'pillager': case 'witch':
                 if (de) tone(280 * r, 90, .6, 'sawtooth', .2 * v, { ...o, lp: 1100 });
                 else if (hu) tone(300 * r, 200, .25, 'sawtooth', .2 * v, { ...o, lp: 1200 });
                 else { tone(210 * r, 250 * r, .14, 'sawtooth', .2 * v, { ...o, lp: 1100 }); tone(270 * r, 200 * r, .2, 'sawtooth', .2 * v, { ...o, lp: 1100, t: .17 }); } break;
@@ -225,6 +225,7 @@ const { sfx, sfxAt, stepTick, feetMat, matOf, ambientTick, remoteBlockSnd } = ((
                 if (de) tone(160 * r, 50, .8, 'sawtooth', .25 * v, { ...o, lp: 700 });
                 else if (hu) tone(220 * r, 120, .3, 'sawtooth', .25 * v, { ...o, lp: 900 });
                 else { tone(135 * r, 90 * r, .3, 'sawtooth', .25 * v, { ...o, lp: 700 }); tone(70, 60, .3, 'square', .15 * v, o); } break;
+            case 'warden': tone((hu ? 90 : 60) * r, 35, hu ? .6 : 1.1, 'sawtooth', .4 * v, { ...o, lp: 420, vib: [3, 9] }); noise(.5, 'lowpass', 300, 80, .8, .2 * v, o); break;
             default: // pig 與其他
                 if (hu || de) tone(700 * r, de ? 180 : 420, de ? .55 : .25, 'sawtooth', .22 * v, { ...o, lp: 2200 });
                 else { tone(240 * r, 150 * r, .16, 'sawtooth', .22 * v, { ...o, lp: 1200 }); tone(250 * r, 170 * r, .14, 'sawtooth', .18 * v, { ...o, lp: 1200, t: .2 }); }
@@ -549,6 +550,14 @@ function lavaFrame(f) {
     paintTile(7, 5, (i, j) => shade(pick(ESP, esN(i, j) * .8 + rnd2(i, j, 66) * .3), e(i, j)));
 }
 waterFrame(0); lavaFrame(0);
+BLOCK.DEEPSLATE = 55; BLOCK.SCULK = 56; BLOCK.SOULLAMP = 57;
+{
+    const dn = tn(71), sn = tn(72), DP = PAL('#1d1d22', '#26262c', '#303037', '#3b3b43'), SP = PAL('#06222a', '#0a3340', '#0e4a52', '#127a80'), LP = PAL('#0b4a5c', '#1c8aa0', '#4fd0e0', '#d8ffff');
+    paintTile(5, 6, (i, j) => { if ((j & 3) === 0 || ((i + (((j >> 2) & 1) * 4)) & 7) === 0) return hexRGB('#0e0e12'); return pick(DP, dn(i, j) * .8 + rnd2(i, j, 71) * .3); });
+    paintTile(5, 7, (i, j) => { const n = sn(i, j); let c = pick(SP, n * .9 + rnd2(i, j, 72) * .2); if (rnd2(i, j, 73) > .93) c = hexRGB('#3fe8ee'); else if (n < .22) c = hexRGB('#021016'); return c; });
+    paintTile(4, 6, (i, j) => { const d = Math.max(Math.abs(i - 7.5), Math.abs(j - 7.5)); if (d > 6.5) return hexRGB('#2a2a30'); return pick(LP, Math.max(0, 1 - d / 7) + rnd2(i, j, 74) * .15); });
+}
+BLOCK_UV[55] = Array(6).fill([5, 6]); BLOCK_UV[56] = Array(6).fill([5, 7]); BLOCK_UV[57] = Array(6).fill([4, 6]);
 
 // 黑曜石 / 床 / 合成台
 {
@@ -729,7 +738,11 @@ RECIPES_3.push({ in: { [ITEM.PEARL]: 1, [ITEM.BLAZEPOWDER]: 1 }, out: { id: ITEM
     { in: { [BLOCK.GOLDB]: 1 }, out: { id: ITEM.GOLD, n: 9 } }, { p: ['GGG', 'GGG', 'GGG'], k: { G: ITEM.GOLD }, out: { id: BLOCK.GOLDB, n: 1 } });
 const TOOLS = {}; [[140, 0], [110, 1], [150, 2], [160, 3]].forEach(([b, t]) => ['pick', 'axe', 'shovel', 'sword', 'hoe'].forEach((k, i) => TOOLS[b + i] = { kind: k, tier: t }));
 const NEED_PICK = { 3: 0, 4: 0, 8: 0, 31: 0, 32: 1, 33: 2, 39: 3, 40: 0 };
-function toolDmg() { const T = TOOLS[slots[currentSlot]?.id]; return T ? (T.kind === 'sword' ? [5, 6, 7, 8] : [4, 5, 6, 7])[T.tier] : 3; }
+function toolDmg() {
+    const T = TOOLS[slots[currentSlot]?.id], b = T ? (T.kind === 'sword' ? [5, 6, 7, 8] : [4, 5, 6, 7])[T.tier] : 3;
+    if (!player.onGround && player.vel.y < 0 && !godMode && !liqAt(player.pos.x, player.pos.y + .5, player.pos.z, isW)) { critFx(); return Math.ceil(b * 1.5); }
+    return b;
+}
 function drawTool(g, T) {
     const col = [['#a07844', '#6e502c'], ['#9b9b9b', '#5f5f5f'], ['#ececec', '#a0a0a0'], ['#4de8e0', '#1aa8a8']][T.tier];
     const H = { pick: [[5,2],[6,2],[7,2],[8,2],[9,2],[10,3],[11,4],[12,5],[12,6],[4,3],[3,4],[3,5]], axe: [[8,2],[9,2],[10,2],[7,3],[8,3],[9,3],[10,3],[11,3],[8,4],[9,4],[10,4],[9,5]], shovel: [[11,1],[12,1],[10,2],[11,2],[12,2],[13,2],[10,3],[11,3],[12,3],[13,3],[11,4],[12,4]], hoe: [[7,2],[8,2],[9,2],[10,2],[11,2],[11,3],[7,3]], sword: [[12,2],[13,2],[13,3],[11,3],[12,3],[10,4],[11,4],[9,5],[10,5],[8,6],[9,6],[7,7],[8,7],[6,8],[7,8],[5,9],[6,9]] };
@@ -1313,6 +1326,8 @@ const HARDNESS = {[BLOCK.CRAFT]:2,[BLOCK.HAY]:1,[BLOCK.DOOR]:2,[BLOCK.GRASS]:.6,
 const DROPS = {[BLOCK.CRAFT]:BLOCK.CRAFT,[BLOCK.HAY]:ITEM.WHEAT,[BLOCK.GRASS]:BLOCK.DIRT,[BLOCK.STONE]:BLOCK.COBBLESTONE,[BLOCK.GLASS]:BLOCK.AIR,[BLOCK.CROP]:ITEM.WHEAT,[BLOCK.PATH]:BLOCK.DIRT,[BLOCK.FARM]:BLOCK.DIRT};
 HARDNESS[46] = .05; NAMES[46] = '火把'; HARDNESS[31] = 3; HARDNESS[32] = 3.5; DROPS[31] = ITEM.COAL; DROPS[32] = ITEM.IRON; HARDNESS[33] = 4; HARDNESS[39] = 10; HARDNESS[40] = 1; HARDNESS[41] = .8; HARDNESS[42] = .5; HARDNESS[45] = .6; HARDNESS[43] = HARDNESS[44] = Infinity; for (let i = 35; i <= 38; i++) HARDNESS[i] = Infinity; HARDNESS[34] = 2.5; DROPS[33] = ITEM.DIAMOND;
 HARDNESS[47] = 2; HARDNESS[48] = 3; HARDNESS[49] = 3; HARDNESS[50] = HARDNESS[51] = HARDNESS[52] = Infinity; HARDNESS[53] = 2.5; HARDNESS[54] = 2; NEED_PICK[47] = NEED_PICK[48] = NEED_PICK[53] = NEED_PICK[54] = 0; NEED_PICK[49] = 1;
+Object.assign(NAMES, { 55: '深板岩磚', 56: '幽匿方塊', 57: '靈魂燈' });
+HARDNESS[55] = 4; HARDNESS[56] = .6; HARDNESS[57] = .3; NEED_PICK[55] = 0; DROPS[56] = BLOCK.AIR; DROPS[57] = 57;
 let hp = 20, hunger = 20, lastHurt = 0, regenT = 0, hungerT = 0;
 let respawnPoint = null, dragonDefeated = false, witherT = 0, witherAcc = 0, bowDrawing = false, bowT = 0;   // 床的重生點、終界龍是否已被擊敗
 const heartsEl = document.getElementById('hearts'), hungerEl = document.getElementById('hunger'), hurtEl = document.getElementById('hurt');
@@ -1478,7 +1493,7 @@ function structMobTick() {   // 玩家走近豬布林堡壘、周圍區塊都載
     for (const s of structMobs.values()) {
         if (s.done) continue; const dx = s.x - player.pos.x, dz = s.z - player.pos.z; if (dx * dx + dz * dz > 2500) continue;
         if (!chunkLoaded(s.x - 12, s.z - 12) || !chunkLoaded(s.x + 12, s.z + 12) || !chunkLoaded(s.x - 12, s.z + 12) || !chunkLoaded(s.x + 12, s.z - 12)) continue;
-        s.done = true;
+        s.done = true; if (s.kind === 'city') { makeMob('warden', s.x + .5, s.y + 1, s.z + .5); continue; }
         if (s.kind === 'fort') { for (const [a, b] of [[5.5, 5.5], [-5.5, 5.5], [5.5, -5.5], [-5.5, -5.5]]) makeMob('witherskel', s.x + a, s.y + 1, s.z + b); for (const [a, b] of [[3.5, .5], [-2.5, .5]]) makeMob('blaze', s.x + a, s.y + 4, s.z + b); }
         else for (const [a, b] of [[10.5, .5], [-9.5, .5], [.5, -9.5], [.5, 10.5]]) makeMob('piglin', s.x + a, s.y + 1, s.z + b);
     }
@@ -1584,6 +1599,25 @@ function genStronghold(ch, ox, oz) {   // 主世界地下的石磚要塞：13×1
         if ((ax === 5 && az === 0) || (az === 5 && ax === 0)) P(5, BLOCK.LAMP);
         if (Math.max(ax, az) === 2 && !(ax === 2 && az === 2)) P(0, sHash(wx, wz, 34) < .1 ? BLOCK.EFRAME_EYE : BLOCK.EFRAME);   // 傳送門框架 12 格
         if (ax === 6 && az === 0) { P(0, BLOCK.CHESTB); fillChestAt(wx, y0, wz, 'strong'); }
+    }
+}
+const ACREG = 448;
+const cityInfo = (rx, rz) => sHash(rx, rz, 41) > .55 ? null : { x: rx * ACREG + 100 + Math.floor(sHash(rx, rz, 42) * 240), z: rz * ACREG + 100 + Math.floor(sHash(rx, rz, 43) * 240), y0: 8 };
+function genAncient(ch, ox, oz) {
+    const rx = Math.floor(ox / ACREG), rz = Math.floor(oz / ACREG), C = cityInfo(rx, rz); if (!C) return;
+    const cx = C.x, cz = C.z, y0 = C.y0, A = BLOCK.AIR, DS = 55, SC = 56, SL = 57, H = 11;
+    if (cx + 13 < ox || cx - 13 >= ox + 16 || cz + 13 < oz || cz - 13 >= oz + 16) return;
+    if (!structMobs.has('c' + cx + ',' + cz)) structMobs.set('c' + cx + ',' + cz, { kind: 'city', x: cx, y: y0, z: cz, done: false });
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+        const wx = ox + x, wz = oz + z, dx = wx - cx, dz = wz - cz, ax = Math.abs(dx), az = Math.abs(dz), r = Math.max(ax, az); if (r > 12) continue;
+        const P = (h, b) => nbPut(ch, x, y0 + h, z, b);
+        P(-1, DS); P(H + 1, DS);
+        if (r === 12) { const gate = dz === 12 && ax <= 2; for (let h = 0; h <= H; h++) P(h, gate && h <= 3 ? A : DS); continue; }
+        for (let h = 0; h <= H; h++) P(h, A);
+        P(0, sHash(wx, wz, 44) < (r < 5 ? .8 : .35) ? SC : DS);
+        P(H, (ax % 6 === 3 && az % 6 === 3) ? SL : (sHash(wx, wz, 45) < .3 ? SC : DS));
+        if (r > 0 && ax % 6 === 0 && az % 6 === 0) for (let h = 1; h < H; h++) P(h, h === 3 ? SL : DS);
+        if ((ax === 9 && az === 0) || (az === 9 && ax === 0)) { P(1, BLOCK.CHESTB); fillChestAt(wx, y0 + 1, wz, 'strong'); }
     }
 }
 class Chunk {
@@ -1715,7 +1749,7 @@ class Chunk {
             for (let i = 1; i <= th; i++) this.setBlock(x, h + i, z, BLOCK.WOOD);
             this.setBlock(x, h, z, BLOCK.DIRT);
         }
-        genStronghold(this, ox, oz);
+        genAncient(this, ox, oz); genStronghold(this, ox, oz);
         buildVillage(this, ox, oz);
     }
     dispose() {
@@ -1774,7 +1808,7 @@ class Chunk {
                 if (!(nb === BLOCK.AIR || nb === BLOCK.LEAVES || nb === 52 || isCrop(nb) || nb === BLOCK.TORCH || (nb === BLOCK.GLASS && block !== BLOCK.GLASS) || (isW(nb) && !isW(block)))) continue;
 
                 const base = g.p.length / 3;
-                const light = face[1] === -1 ? 0.5 : (face[0] !== 0 || face[2] !== 0) ? 0.75 : 1.0; const dk = (isL(block) ? 2.4 : Math.min(1, .4 + y / 24)) * (isW(block) ? .8 + .2 * hm : 1);
+                const light = face[1] === -1 ? 0.5 : (face[0] !== 0 || face[2] !== 0) ? 0.75 : 1.0; const dk = (isL(block) || block === 57 ? 2.4 : Math.min(1, .4 + y / 24)) * (isW(block) ? .8 + .2 * hm : 1);
                 let ao = null;
                 if (!liq && block !== BLOCK.LAMP && block !== BLOCK.GLASS) {
                     const ax = face[0] !== 0 ? 0 : face[1] !== 0 ? 1 : 2, t1 = ax === 0 ? 1 : 0, t2 = ax === 2 ? 1 : 2, A = [];
@@ -1782,11 +1816,12 @@ class Chunk {
                     ao = [0, 0, 0, 0];
                     for (let v = 0; v < 4; v++) { const s1 = face[3][v][t1] ? 2 : 0, s2 = face[3][v][t2] ? 2 : 0, e1 = A[s1 * 3 + 1], e2 = A[3 + s2], cr = A[s1 * 3 + s2]; ao[v] = e1 && e2 ? 0 : 3 - (e1 + e2 + cr); }
                 }
+                const sf = RT && !liq && ox > END_ZONE && ox < NETHER_ZONE ? rtShadow(ox + nx, ny, oz + nz, face) : 1;
                 for (let v = 0; v < 4; v++) {
                     let vy = face[3][v][1]; if (liq && f !== 3 && (f === 2 || vy === 1)) vy = CH ? CH[face[3][v][0] + 2 * face[3][v][2]] : hm;
                     g.p.push(x + face[3][v][0], y + vy, z + face[3][v][2]);
                     g.n.push(face[0], face[1], face[2]);
-                    { const sh = light * dk * (ao ? AOT[ao[v]] : 1); g.c.push(sh, sh, sh); }
+                    { const sh = light * dk * (ao ? AOT[ao[v]] : 1) * sf; g.c.push(sh, sh, sh); }
                 }
                 const t = BLOCK_UV[block][face[4]];
                 const u0 = t[0] / ATLAS_SIZE + eps, u1 = (t[0] + 1) / ATLAS_SIZE - eps;
@@ -1888,6 +1923,42 @@ camera.rotation.order = "YXZ";
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game-canvas'), antialias: false });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(1);
+const SUN = new THREE.Vector3(.45, .8, .4).normalize(), _sv = new THREE.Vector3(); let RT = true, SHADERS = true;
+const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.ShaderMaterial({
+    uniforms: { tex: { value: rt.texture }, px: { value: new THREE.Vector2(1 / innerWidth, 1 / innerHeight) }, wet: { value: 0 }, time: { value: 0 }, sunPos: { value: new THREE.Vector2(.5, .5) }, sunVis: { value: 0 } },
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `uniform sampler2D tex;uniform vec2 px;uniform float wet,time,sunVis;uniform vec2 sunPos;varying vec2 v;
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){
+ vec2 uv=v; if(wet>.5) uv+=vec2(sin(uv.y*30.+time*2.),cos(uv.x*30.+time*2.))*.002;
+ vec3 c=texture2D(tex,uv).rgb, b=vec3(0.);
+ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) b+=max(texture2D(tex,uv+vec2(float(i),float(j))*px*3.).rgb-.65,0.);
+ b/=25.;
+ vec3 g=vec3(0.); vec2 d=(sunPos-uv)/10., p=uv;
+ for(int i=0;i<10;i++){p+=d; g+=max(texture2D(tex,p).rgb-.75,0.)*(1.-float(i)/10.);}
+ c+=b*2.2+g*sunVis*.12*vec3(1.,.9,.7);
+ c=aces(c*1.08); c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.15);
+ vec2 q=v-.5; c*=1.-dot(q,q)*.9;
+ if(wet>.5) c*=vec3(.55,.8,1.1);
+ gl_FragColor=vec4(c,1.);
+}`
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+window.addEventListener('resize', () => { rt.setSize(innerWidth, innerHeight); postMat.uniforms.px.value.set(1 / innerWidth, 1 / innerHeight); });
+window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !e.repeat && started && !chatOpen && !invOpen) { SHADERS = !SHADERS; toast('光影：' + (SHADERS ? '開' : '關')); } });
+function rtShadow(nx, ny, nz, face) {
+    if (face[0] * SUN.x + face[1] * SUN.y + face[2] * SUN.z <= 0) return .72;
+    let x = nx + .5, y = ny + .5, z = nz + .5;
+    for (let i = 0; i < 14; i++) {
+        x += SUN.x * .8; y += SUN.y * .8; z += SUN.z * .8; if (y >= 64) return 1;
+        const b = getBlockGlobal(Math.floor(x), Math.floor(y), Math.floor(z));
+        if (b === 0 || isW(b) || isL(b) || isCrop(b) || b === BLOCK.TORCH || b === BLOCK.GLASS) continue;
+        return b === BLOCK.LEAVES ? .8 : .55;
+    }
+    return 1;
+}
 
 const player = {
     pos: new THREE.Vector3(8, 40, 8), vel: new THREE.Vector3(),
@@ -2125,6 +2196,30 @@ function makeMob(type, x, y, z, prof, nid) {
         const yl = 0xf2c230, or = 0xff9a20;
         P(.5, .5, .5, 0, 1.7, 0, yl); P(.1, .1, .02, -.13, 1.75, .26, 0x222222); P(.1, .1, .02, .13, 1.75, .26, 0x222222); P(.18, .05, .02, 0, 1.58, .26, 0x553300);
         const rods = []; [[.5, .55, 4, 2.2], [.5, .95, 4, -2.6], [.5, 1.35, 4, 1.8]].forEach(([r, y, n, sp]) => { const rg = new THREE.Group(); rg.position.set(0, y, 0); rg.userData.sp = sp; g.add(rg); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y; P(.1, .5, .1, Math.cos(a) * r, 0, Math.sin(a) * r, or, rg); } rods.push(rg); }); g.userData.rods = rods;
+    } else if (type === 'warden') {
+        const bk = 0x0c2a33, tl = 0x23a7ae, rb = 0x14525a;
+        P(1.0, 1.25, .6, 0, 1.75, 0, bk); P(.7, .5, .06, 0, 2.0, .33, rb); P(.5, .12, .08, 0, 1.75, .34, tl); P(.5, .12, .08, 0, 1.55, .34, tl);
+        P(.95, .75, .75, 0, 2.7, 0, bk); P(.5, .5, .1, -.72, 2.75, 0, rb); P(.5, .5, .1, .72, 2.75, 0, rb); P(.14, .06, .02, -.2, 2.72, .39, tl); P(.14, .06, .02, .2, 2.72, .39, tl);
+        for (const sx of [-.7, .7]) { const a = new THREE.Group(); a.position.set(sx, 2.25, 0); g.add(a); P(.4, 1.6, .4, 0, -.8, 0, bk, a); P(.44, .3, .44, 0, -1.5, 0, rb, a); }
+        for (const sx of [-.28, .28]) L(.4, 1.1, .4, sx, .55, 0, bk, sx < 0 ? 0 : Math.PI);
+    } else if (type === 'pillager') {
+        const gy = 0x8a8a84, cl = 0x3b3f46;
+        P(.6, .9, .36, 0, .95, 0, cl); P(.64, .2, .4, 0, .52, 0, 0x2a2d33); P(.52, .52, .5, 0, 1.6, 0, gy); P(.14, .3, .16, 0, 1.52, .33, 0x777770); P(.54, .1, .52, 0, 1.86, 0, 0x2a2d33);
+        P(.1, .08, .02, -.13, 1.66, .26, 0xffffff); P(.1, .08, .02, .13, 1.66, .26, 0xffffff); P(.05, .08, .02, -.13, 1.66, .27, 0x222222); P(.05, .08, .02, .13, 1.66, .27, 0x222222); P(.54, .09, .06, 0, 1.78, .28, 0x222222);
+        P(.7, .2, .28, 0, 1.2, .27, 0x5a4632); P(.8, .08, .1, 0, 1.2, .5, 0x4a3520);
+        for (const sx of [-.14, .14]) L(.22, .55, .22, sx, .275, 0, 0x2a2d33, sx < 0 ? 0 : Math.PI);
+    } else if (type === 'witch') {
+        const rb = 0x5a2f8a, sk = 0x6f9a55, ht = 0x2a1a3a;
+        P(.6, 1.0, .4, 0, .95, 0, rb); P(.64, .2, .44, 0, .46, 0, 0x3f2063); P(.5, .5, .5, 0, 1.7, 0, sk); P(.14, .3, .16, 0, 1.6, .33, 0x5f8a45); P(.1, .1, .1, 0, 1.72, .4, 0x2a4a1a);
+        P(.1, .08, .02, -.13, 1.74, .26, 0x111111); P(.1, .08, .02, .13, 1.74, .26, 0x111111);
+        P(.8, .06, .8, 0, 2.0, 0, ht); P(.5, .3, .5, 0, 2.2, 0, ht); P(.3, .3, .3, 0, 2.5, 0, ht); P(.15, .25, .15, 0, 2.75, 0, ht);
+        P(.8, .2, .3, 0, 1.2, .27, rb);
+        for (const sx of [-.14, .14]) L(.2, .45, .2, sx, .225, 0, 0x3f2063, sx < 0 ? 0 : Math.PI);
+    } else if (type === 'ravager') {
+        const gy = 0x5b5b5e, dk = 0x3a3a3d, hn = 0xe6e0cc;
+        P(1.2, 1.1, 1.6, 0, 1.4, 0, gy); P(.7, .8, .7, 0, 1.85, .95, gy); P(.9, .9, .9, 0, 1.95, 1.5, dk); P(.6, .35, .5, 0, 1.55, 1.95, gy);
+        P(.14, .6, .14, -.34, 2.55, 1.6, hn); P(.14, .6, .14, .34, 2.55, 1.6, hn); P(.1, .1, .02, -.25, 2.05, 1.96, 0xff3030); P(.1, .1, .02, .25, 2.05, 1.96, 0xff3030);
+        for (const sx of [-.4, .4]) for (const sz of [-.55, .55]) L(.45, .9, .45, sx, .45, sz, dk, D(sx, sz));
     } else if (type === 'enderman') {   // 終界使者：全黑高個子、紫色眼睛、細長四肢
         const bk = 0x15111b, ey = 0xe070ff;
         P(.5, .75, .26, 0, 1.85, 0, bk); P(.5, .5, .5, 0, 2.5, 0, bk); P(.16, .06, .02, -.13, 2.5, .26, ey); P(.16, .06, .02, .13, 2.5, .26, ey);
@@ -2148,7 +2243,8 @@ function makeMob(type, x, y, z, prof, nid) {
     g.position.set(x, y, z); scene.add(g);
     const _mob = { type, g, mats, pos: new THREE.Vector3(x, y, z), tp: new THREE.Vector3(x, y, z), vy: 0, kx: 0, kz: 0, hp: type==='witherskel' ? 30 : type==='dragon' ? 150 : type==='enderman' ? 40 : type==='horse' ? 15 : type==='wolf' ? 8 : type==='rabbit' ? 3 : PASSIVE.includes(type) ? 10 : 20, angry: false,
         w: type==='witherskel' ? .7 : type==='dragon' ? 2 : type==='enderman' ? .6 : type==='horse' ? 1.1 : type==='rabbit' ? .4 : type==='wolf' ? .6 : ['pig','cow','sheep'].includes(type) ? .8 : type==='chicken' ? .5 : .6, h: type==='witherskel' ? 2.4 : type==='dragon' ? 2.4 : type==='enderman' ? 2.9 : type==='horse' ? 1.6 : type==='rabbit' ? .5 : type==='wolf' ? .85 : PASSIVE.includes(type) ? .9 : 1.85, ang: Math.random() * 6.283, walking: false, t: 0, cd: 0, flash: 0, onGround: false };
-    if (type === 'dragon') _mob.hr = 2.6;   // 龍的受擊範圍比一般怪物大
+    if (type === 'dragon') _mob.hr = 2.6;
+    { const HP = { warden: 100, ravager: 100, pillager: 24, witch: 26 }[type]; if (HP) _mob.hp = HP; const SZ = { warden: [.9, 2.9], ravager: [1.5, 2.4], pillager: [.6, 1.95], witch: [.6, 2.0] }[type]; if (SZ) { _mob.w = SZ[0]; _mob.h = SZ[1]; } }   // 龍的受擊範圍比一般怪物大
     _mob.nid = nid !== undefined ? nid : nidC++; mobs.push(_mob); mobMap.set(_mob.nid, _mob); return _mob;
 }
 function animMob(m, mv, dt) {
@@ -2683,7 +2779,7 @@ function updateProjectiles(dt) {
             } else if (q.owner === 'remote') { if (projHitMob(q)) dead = true; }   // 訪客射的箭：房主只負責畫，傷害由訪客自己判定後回報
             else {
                 const dx = q.p.x - player.pos.x, dz = q.p.z - player.pos.z;
-                if (Math.abs(dx) < .45 && Math.abs(dz) < .45 && q.p.y > player.pos.y - .1 && q.p.y < player.pos.y + 1.9) { dead = true; hurt(q.dmg, q.p.x - q.v.x, q.p.z - q.v.z); if (q.kind === 'fire') { burnT = 4; lavaT = 0; } }
+                if (Math.abs(dx) < .45 && Math.abs(dz) < .45 && q.p.y > player.pos.y - .1 && q.p.y < player.pos.y + 1.9) { dead = true; hurt(q.dmg, q.p.x - q.v.x, q.p.z - q.v.z); if (q.pot) witherT = 6; else if (q.kind === 'fire') { burnT = 4; lavaT = 0; } }
                 else for (const [rid, r] of remotes) if (Math.abs(q.p.x - r.target.x) < .45 && Math.abs(q.p.z - r.target.z) < .45 && q.p.y > r.target.y - .1 && q.p.y < r.target.y + 1.9) { dead = true; hurtPlayer(rid, q.dmg, q.p.x - q.v.x, q.p.z - q.v.z); break; }
             }
         }
@@ -2720,18 +2816,69 @@ function updateBlaze(m, dt, tp, tid, dist) {   // 烈焰人：飄在空中，保
     m.g.position.copy(m.pos); m.g.rotation.y = m.ang; animMob(m, true, dt);
     const em = m.flash > 0 ? 0xaa0000 : 0; m.mats.forEach(x => x.emissive.setHex(em));
 }
+function critFx() {
+    sfx('hit'); const d = document.createElement('div'); d.textContent = '✦ 暴擊！';
+    d.style.cssText = 'position:fixed;left:50%;top:42%;transform:translateX(-50%);color:#ffe14d;font-size:34px;text-shadow:2px 2px 0 #000;z-index:30;pointer-events:none;transition:all .6s;opacity:1';
+    document.body.appendChild(d); setTimeout(() => { d.style.top = '34%'; d.style.opacity = 0; }, 20); setTimeout(() => d.remove(), 700);
+}
+function beam(a, b) { const g = new THREE.BufferGeometry().setFromPoints([a, b]), l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x66ffee })); scene.add(l); setTimeout(() => { scene.remove(l); g.dispose(); }, 300); }
+function bruteAI(m, dt, dist, dx, dz, tp, tid) {
+    const W = m.type === 'warden'; m.sb = (m.sb || 0) - dt;
+    let range = 28;
+    if (W) { const me = tp === player.pos; range = m.angry ? 40 : !me ? 14 : godMode ? 0 : (keys['ControlLeft'] || keys['ControlRight']) ? 3 : (keys['ShiftLeft'] || keys['ShiftRight']) ? 26 : 14; }
+    if (dist > range) { if (m.t <= 0) { m.t = 2 + Math.random() * 3; m.walking = Math.random() < .5; m.ang = Math.random() * 6.283; } return m.walking ? .7 : 0; }
+    m.ang = Math.atan2(dx, dz);
+    if (W && dist > 4 && dist < 16 && m.sb <= 0 && Math.abs(tp.y - m.pos.y) < 8) {
+        m.sb = 4; beam(new THREE.Vector3(m.pos.x, m.pos.y + 2.4, m.pos.z), new THREE.Vector3(tp.x, tp.y + 1.2, tp.z));
+        sfxAt('mob', 'warden:hurt', m.pos.x, m.pos.y + 2, m.pos.z); hurtPlayer(tid, 10);
+    }
+    if (dist < (W ? 2 : 2.3) && Math.abs(tp.y - m.pos.y) < 2 && m.cd <= 0) { m.cd = W ? 1.6 : 1.5; hurtPlayer(tid, W ? 14 : 12, m.pos.x, m.pos.z); sfxAt('mob', m.type + ':say', m.pos.x, m.pos.y + 1, m.pos.z); }
+    return dist < 1.5 ? 0 : W ? 3.2 : 4.2;
+}
+const potMat = new THREE.MeshBasicMaterial({ color: 0xb040ff });
+function throwPotion(m, tp) {
+    const sx = m.pos.x, sy = m.pos.y + 1.6, sz = m.pos.z, d = Math.hypot(tp.x - sx, tp.y + 1 - sy, tp.z - sz) || 1;
+    spawnProj('fire', 'mob', sx, sy, sz, (tp.x - sx) / d * 11, (tp.y + 1 - sy) / d * 11, (tp.z - sz) / d * 11, 3);
+    const q = projs[projs.length - 1]; q.pot = 1; q.mesh.material = potMat; q.mesh.scale.setScalar(.6); sfxAt('mob', 'witch:say', sx, sy, sz);
+}
+let raid = null, raidCd = 420;
+function groundSpawn(type, x, z) {
+    x = Math.floor(x); z = Math.floor(z); if (!chunkLoaded(x, z)) return null;
+    for (let y = 60; y > 1; y--) { const b = getBlockGlobal(x, y, z); if (b === 0 || isCrop(b)) continue; if (isW(b) || isL(b)) return null; const m = makeMob(type, x + .5, y + 1, z + .5); m.raider = true; return m; }
+    return null;
+}
+function raidWave() {
+    const comp = [[['pillager', 3]], [['pillager', 4], ['witch', 1]], [['pillager', 3], ['witch', 1], ['ravager', 1]]][raid.wave - 1];
+    for (const [t, n] of comp) for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, d = 20 + Math.random() * 6; if (groundSpawn(t, raid.x + Math.sin(a) * d, raid.z + Math.cos(a) * d)) break; }
+    toast('襲擊！第 ' + raid.wave + ' / 3 波'); sfx('boom', 0, .3);
+}
+function startRaid() { raid = { wave: 1, x: player.pos.x, z: player.pos.z, gap: 0 }; toast('村莊遭到襲擊了！'); raidWave(); }
+function endRaid(win) {
+    if (win) { toast('襲擊勝利！'); spawnDrop(ITEM.EMERALD, 6, player.pos.x, player.pos.y + 1, player.pos.z); } else for (const m of mobs) m.raider = false;
+    raid = null;
+}
+function raidTick(dt) {
+    const p = player.pos; if (p.x >= NETHER_ZONE || p.x <= END_ZONE) { if (raid) endRaid(false); return; }
+    if (!raid) {
+        raidCd -= dt; if (raidCd > 0) return; raidCd = 600;
+        const V = villageFor(Math.floor(p.x / 16), Math.floor(p.z / 16));
+        if (V && Math.hypot(V.x - p.x, V.z - p.z) < 50 && !isNight && Math.random() < .5) startRaid(); return;
+    }
+    if (Math.hypot(p.x - raid.x, p.z - raid.z) > 90) { endRaid(false); return; }
+    if (!mobs.some(m => m.raider && m.hp > 0)) { raid.gap += dt; if (raid.gap > 4) { raid.gap = 0; if (raid.wave >= 3) endRaid(true); else { raid.wave++; raidWave(); } } }
+}
 function updateMobs(dt) {
     updateTime(dt); tickWorld(dt); witherTick(dt); updateProjectiles(dt);
     if (isClient) { clientMobs(dt); return; }
-    bossTick(); spawnT -= dt;
+    bossTick(); raidTick(dt); spawnT -= dt;
     if (spawnT <= 0) { spawnT = 3; trySpawn(); }
     for (let i = mobs.length - 1; i >= 0; i--) {
         const m = mobs[i];
         let tp = player.pos, tid = null, dx = tp.x - m.pos.x, dz = tp.z - m.pos.z, dist = Math.hypot(dx, dz);
         for (const [rid, r] of remotes) { const ex = r.target.x - m.pos.x, ez = r.target.z - m.pos.z, ed = Math.hypot(ex, ez); if (ed < dist) { tp = r.target; tid = rid; dx = ex; dz = ez; dist = ed; } }
-        if (m.hp <= 0 || (dist > 48 && m.type !== 'villager' && m.type !== 'dragon') || m.pos.y < -10) {
+        if (m.hp <= 0 || (dist > 48 && m.type !== 'villager' && m.type !== 'dragon' && m.type !== 'warden' && !m.raider) || m.pos.y < -10) {
             if(m.hp<=0){ sfxAt('mob', m.type + ':death', m.pos.x, m.pos.y + .5, m.pos.z);
-                const loot={pig:[ITEM.PORK,3],chicken:[ITEM.CHICKEN,2],cow:[ITEM.BEEF,3],sheep:[ITEM.MUTTON,3],rabbit:[ITEM.RABBIT,2],pigman:[ITEM.FLINT,2]}[m.type];
+                const loot={pig:[ITEM.PORK,3],chicken:[ITEM.CHICKEN,2],cow:[ITEM.BEEF,3],sheep:[ITEM.MUTTON,3],rabbit:[ITEM.RABBIT,2],pigman:[ITEM.FLINT,2],pillager:[ITEM.EMERALD,2],witch:[ITEM.COAL,3],ravager:[ITEM.EMERALD,5],warden:[ITEM.DIAMOND,6]}[m.type];
                 if(loot) spawnDrop(loot[0],1+Math.floor(Math.random()*loot[1]),m.pos.x,m.pos.y+.5,m.pos.z);
                 if (m.type === 'skeleton' || m.type === 'witherskel') { if (Math.random() < .7) spawnDrop(ITEM.BONE, 1 + Math.floor(Math.random() * 2), m.pos.x, m.pos.y + .5, m.pos.z); if (m.type === 'skeleton') { if (Math.random() < .6) spawnDrop(ITEM.ARROW, 1 + Math.floor(Math.random() * 3), m.pos.x, m.pos.y + .5, m.pos.z); if (Math.random() < .08) spawnDrop(ITEM.BOW, 1, m.pos.x, m.pos.y + .5, m.pos.z); } else if (Math.random() < .5) spawnDrop(ITEM.COAL, 1, m.pos.x, m.pos.y + .5, m.pos.z); }
                 if (m.type === 'blaze' && Math.random() < .7) spawnDrop(ITEM.BLAZEROD, 1, m.pos.x, m.pos.y + .5, m.pos.z);
@@ -2749,7 +2896,8 @@ function updateMobs(dt) {
         if (isL(getBlockGlobal(Math.floor(m.pos.x), Math.floor(m.pos.y + .3), Math.floor(m.pos.z)))) { m.hp -= 4 * dt; m.flash = .2; m.vy = Math.max(m.vy, 1); }
         m.t -= dt; m.cd -= dt; m.flash -= dt;
         let speed = 0;
-        if (m.type === 'skeleton' && dist < 26) { m.ang = Math.atan2(dx, dz); speed = dist > 10 ? 2.2 : dist < 5 ? -2.2 : 0; if (m.cd <= 0 && dist < 22) { m.cd = 2 + Math.random(); shootArrowAt(m, tp); } }
+        if (m.type === 'warden' || m.type === 'ravager') speed = bruteAI(m, dt, dist, dx, dz, tp, tid);
+        else if ((m.type === 'skeleton' || m.type === 'pillager' || m.type === 'witch') && dist < 26) { m.ang = Math.atan2(dx, dz); speed = dist > 10 ? 2.2 : dist < 5 ? -2.2 : 0; if (m.cd <= 0 && dist < 22) { m.cd = 2 + Math.random() * (m.type === 'witch' ? 1.5 : 1); (m.type === 'witch' ? throwPotion : shootArrowAt)(m, tp); } }
         else if (((m.type === 'zombie' || m.type === 'witherskel') && dist < 16) || (m.type === 'piglin' && dist < 16 && !m.trade && !(tp === player.pos && slots[currentSlot]?.id === ITEM.GOLD)) || (m.type === 'wolf' && m.angry && dist < 20) || (m.type === 'pigman' && m.angry && dist < 24) || (m.type === 'enderman' && m.angry && dist < 40)) {
             m.ang = Math.atan2(dx, dz); speed = m.type === 'enderman' ? 4.2 : m.type === 'witherskel' ? 2.7 : m.type === 'piglin' ? 3 : m.type === 'zombie' ? 2.3 : m.type === 'pigman' ? 2.8 : 3.2;
             if (dist < (m.type === 'enderman' ? 1.6 : 1.1) && Math.abs(tp.y - m.pos.y) < 1.5 && m.cd <= 0) { m.cd = 1.2; hurtPlayer(tid, m.type === 'enderman' ? 7 : m.type === 'witherskel' ? 5 : m.type === 'piglin' ? 4 : m.type === 'pigman' ? 3 : 2, m.pos.x, m.pos.z); if (m.type === 'witherskel' && tid === null) witherT = 6; }
@@ -3002,6 +3150,16 @@ function runCmd(s) {
         const p = locateStruct(kind, player.pos.x, player.pos.z);
         if (!p) return say('附近找不到');
         say('最近的位置：X ' + p.x + '  Y ' + p.y + '  Z ' + p.z + '（約 ' + Math.round(Math.hypot(p.x - player.pos.x, p.z - player.pos.z)) + ' 格）');
+    } else if (cmd === 'raid') { if (isClient) return say('只有房主可以開始襲擊'); if (raid) return say('襲擊進行中'); startRaid(); }
+    else if (cmd === 'rt') { RT = !RT; for (const c of chunks.values()) dirty.add(c); say('光追陰影：' + (RT ? '開' : '關')); }
+    else if (cmd === 'city') {
+        const r0 = Math.floor(player.pos.x / ACREG), r1 = Math.floor(player.pos.z / ACREG); let b = null, bd = 1e18;
+        for (let a = r0 - 3; a <= r0 + 3; a++) for (let c = r1 - 3; c <= r1 + 3; c++) { const t = cityInfo(a, c); if (!t) continue; const d = (t.x - player.pos.x) ** 2 + (t.z - player.pos.z) ** 2; if (d < bd) { bd = d; b = t; } }
+        say(b ? '最近的古城：X ' + b.x + '  Y ' + b.y0 + '  Z ' + b.z + '（約 ' + Math.round(Math.sqrt(bd)) + ' 格）' : '附近找不到');
+    }
+    else if (cmd === 'summon') {
+        if (isClient) return say('只有房主可以召喚'); if (!['warden', 'pillager', 'witch', 'ravager'].includes(arg)) return say('用法：/summon warden|pillager|witch|ravager');
+        _dir.set(0, 0, -1).applyQuaternion(camera.quaternion); makeMob(arg, player.pos.x + _dir.x * 6, player.pos.y + 1, player.pos.z + _dir.z * 6);
     } else say('未知指令：/' + cmd);
 }
 
@@ -3439,7 +3597,16 @@ function gameLoop() {
     }
     netTick(dt);
     updateView(dt); updateMaps(dt);
-    renderer.render(scene, camView ? viewCam : camera);
+    {
+    const cam = camView ? viewCam : camera;
+    if (SHADERS) {
+        const u = postMat.uniforms; u.time.value = now / 1000;
+        u.wet.value = liqAt(camera.position.x, camera.position.y, camera.position.z, isW) ? 1 : 0;
+        _sv.copy(SUN).multiplyScalar(400).add(cam.position).project(cam); u.sunPos.value.set(_sv.x * .5 + .5, _sv.y * .5 + .5);
+        u.sunVis.value = (_sv.z < 1 && !isNight && player.pos.x < NETHER_ZONE && player.pos.x > END_ZONE) ? 1 : 0;
+        renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+    } else renderer.render(scene, cam);
+}
     if (!invOpen && !camView) { handCam.aspect = camera.aspect; handCam.updateProjectionMatrix(); renderer.autoClear = false; renderer.clearDepth(); renderer.render(handScene, handCam); renderer.autoClear = true; }
 }
 
