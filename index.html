@@ -89,7 +89,7 @@ body, html { width: 100%; height: 100%; overflow: hidden; background-color: #78a
         <div class="mc-btn" id="btn-play">回到遊戲 (Click to Play)</div>
         <div class="mc-btn" id="btn-save">儲存遊戲</div>
         <div class="mc-btn" id="btn-exit">儲存並回主選單</div>
-        <div class="mc-btn" id="btn-info">WASD移動 | 空白鍵跳躍 | Shift 跑步 | Ctrl 蹲下 | 按住左鍵挖掘 | 右鍵放置</div>
+        
     </div>
 </div>
 
@@ -714,7 +714,8 @@ let _wf = 0; setInterval(() => { _wf = (_wf + 1) % 8; waterFrame(_wf); lavaFrame
     paintTile(6, 1, (i, j) => { const c = pick(SSP, n2(i, j)); return shade(rnd2(i, j, 3) < .07 ? shade(c, 1.3) : c, ed(i, j)); });
     paintTile(6, 2, (i, j) => shade(pick(GLP, n3(i, j) * .75 + rnd2(i, j, 4) * .3), (i === 0 || j === 0 || i === 15 || j === 15) ? .82 : 1));
     paintTile(6, 3, (i, j) => { const w = .5 + .5 * Math.sin((i + j) * .7 + n4(i, j) * 6); return [70 + w * 110, 20 + w * 40, 150 + w * 90, 160]; });
-    paintTile(6, 4, (i, j) => { const c = pick(GRP, n5(i, j) * .8 + rnd2(i, j, 5) * .3); return shade(rnd2(i, j, 6) < .08 ? shade(c, .65) : c, ed(i, j)); });
+    { const rr = mulberry32(777), pts = Array.from({ length: 16 }, () => [rr() * 16, rr() * 16, rr()]), GP = PAL('#6a5948', '#86705a', '#a38c72', '#c2ab8f', '#8d8d90'), vor = makeVor(pts);
+      paintTile(6, 4, (i, j) => { const v = vor(i, j); if (v.d2 - v.d1 < 1.0) return hexRGB('#2e261e'); const c = pick(GP, pts[v.k][2] * .95 + (rnd2(i, j, 6) - .5) * .2); return shade(c, v.bx + v.by < 0 ? 1.15 : .85); }); }
 }
 
 const ITEM_PORK = ITEM.PORK, MAX_STACK = 64;
@@ -954,6 +955,7 @@ function iconCanvas(id) { if (id >= 1000) id -= 1000;
     else if (id === ITEM.EYE) { g.fillStyle = '#0b3d2e'; g.fillRect(5, 3, 6, 10); g.fillRect(3, 5, 10, 6); g.fillRect(4, 4, 8, 8); g.fillStyle = '#1f9e78'; g.fillRect(5, 5, 6, 6); g.fillRect(4, 6, 8, 4); g.fillStyle = '#7ff0c8'; g.fillRect(6, 6, 4, 4); g.fillStyle = '#04120c'; g.fillRect(7, 7, 2, 2); g.fillStyle = '#e6fff6'; g.fillRect(6, 6, 1, 1); }
     else if (id === ITEM.FLINT) { g.fillStyle = '#1b1b20'; g.fillRect(4, 8, 8, 5); g.fillRect(6, 5, 5, 4); g.fillRect(8, 3, 2, 3); g.fillStyle = '#44444e'; g.fillRect(5, 9, 5, 2); g.fillRect(7, 6, 2, 2); g.fillStyle = '#8e8e9c'; g.fillRect(6, 9, 1, 1); g.fillRect(8, 6, 1, 1); }
     else if (id === ITEM.FLINTSTEEL) { g.fillStyle = '#26262b'; g.fillRect(8, 2, 5, 7); g.fillStyle = '#4c4c56'; g.fillRect(9, 3, 3, 4); g.fillStyle = '#9a9aa4'; g.fillRect(2, 8, 9, 5); g.fillStyle = '#6a6a74'; g.fillRect(3, 9, 7, 3); g.fillStyle = '#d8d8e0'; g.fillRect(2, 8, 9, 1); }
+    else if (id === 175) { g.fillStyle = '#5a3a1a'; g.fillRect(1, 8, 14, 5); g.fillStyle = '#9a7a44'; g.fillRect(2, 9, 12, 3); g.fillStyle = '#7a5a2c'; g.fillRect(2, 6, 2, 3); g.fillRect(12, 6, 2, 3); }
     else if (id === 173 || id === 174) { const c = id === 173 ? ['#6a3a1c', '#8a5a2c'] : ['#3a1a6a', '#7a3ac0']; g.fillStyle = '#1a1020'; g.fillRect(3, 2, 10, 12); g.fillStyle = c[0]; g.fillRect(4, 3, 9, 10); g.fillStyle = '#e8e0c8'; g.fillRect(5, 4, 7, 8); g.fillStyle = c[1]; g.fillRect(4, 3, 2, 10); if (id === 174) { g.fillStyle = '#d8a0ff'; g.fillRect(8, 6, 2, 3); } }
     else if (id === 170) { g.fillStyle = '#5a3a1a'; g.fillRect(2, 6, 12, 3); g.fillRect(6, 9, 3, 6); g.fillStyle = '#c8c8d0'; g.fillRect(3, 3, 1, 9); g.fillRect(12, 3, 1, 9); g.fillRect(3, 3, 10, 1); g.fillStyle = '#dddddd'; g.fillRect(7, 4, 2, 4); }
     else if (id === 171) { g.fillStyle = '#6e6a82'; for (let i = 0; i < 6; i++) { g.fillRect(2 + i, 3 + i, 2, 8 - i); g.fillRect(12 - i, 3 + i, 2, 8 - i); } g.fillStyle = '#a8a4c0'; g.fillRect(7, 2, 2, 3); }
@@ -2055,7 +2057,7 @@ function spawn() {
     player.fallFrom = player.pos.y;
 }
 function die() {
-    witherT = 0; burnT = 0; bowDrawing = false;
+    witherT = 0; burnT = 0; bowDrawing = false; ridingBoat = null;
     sfx('death'); dropAll(); clearZombies(); hp = 20; drawHearts(); mining = null; mouseDown = false;
     spawn();
     document.getElementById('mc-title').textContent = '你死了！';
@@ -2108,7 +2110,7 @@ function updatePhysics(dt) {
         player.pos.z += player.kz * dt; if (checkCollision(player.pos)) { player.pos.z -= player.kz * dt; player.kz = 0; }
         const f = Math.pow(0.02, dt); player.kx *= f; player.kz *= f; if (Math.abs(player.kx) < .1) player.kx = 0; if (Math.abs(player.kz) < .1) player.kz = 0;
     }
-    fwTick(dt); if (!elytraTick(dt)) player.vel.y -= 25 * dt;
+    fwTick(dt); boatTick(dt); eyeTick(dt); if (!elytraTick(dt)) player.vel.y -= 25 * dt;
     if (liqAt(player.pos.x, player.pos.y + .5, player.pos.z, isW)) { player.vel.y *= Math.max(0, 1 - 4 * dt); player.vel.y = Math.max(player.vel.y, -3); if (keys['Space']) player.vel.y = 3.5; player.fallFrom = player.pos.y; }
     // 在水面撞到岸邊/井口時自動往上推並朝牆移動，爬出水面
     { const wx = Math.floor(player.pos.x), wz = Math.floor(player.pos.z), wy = player.pos.y;
@@ -2157,6 +2159,7 @@ function updatePhysics(dt) {
     stepTick(dt, _move.lengthSq() > 0 && !godMode, speed, sneak);
     if (player.pos.y < -10) hurt(20, undefined, undefined, true);
 
+    if (ridingBoat) { player.pos.set(ridingBoat.pos.x, ridingBoat.pos.y + .1, ridingBoat.pos.z); player.vel.set(0, 0, 0); player.fallFrom = player.pos.y; player.onGround = true; }
     camera.position.set(player.pos.x, player.pos.y + (sneak ? 1.3 : 1.6), player.pos.z);
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
@@ -2830,13 +2833,13 @@ function updateProjectiles(dt) {
     for (let i = projs.length - 1; i >= 0; i--) {
         const q = projs[i]; q.life += dt;
         if (q.stuck > 0) { q.stuck -= dt; if (q.stuck <= 0) removeProj(i); continue; }
-        if (q.kind === 'arrow') q.v.y -= 18 * dt;
+        if (q.kind === 'arrow') q.v.y -= 18 * dt; else if (q.kind === 'pearl') q.v.y -= 22 * dt;
         const steps = Math.max(1, Math.ceil(q.v.length() * dt / .4)), sdt = dt / steps; let dead = false;
         for (let s = 0; s < steps && !dead; s++) {
             q.p.x += q.v.x * sdt; q.p.y += q.v.y * sdt; q.p.z += q.v.z * sdt;
             const b = getBlockGlobal(Math.floor(q.p.x), Math.floor(q.p.y), Math.floor(q.p.z));
-            if (b !== BLOCK.AIR && !isW(b) && !isL(b) && !isPortal(b) && !isCrop(b) && b !== BLOCK.TORCH) { if (q.kind === 'fire') dead = true; else { q.stuck = 5; q.sd = q.v.clone().normalize().multiplyScalar(.001); q.v.set(0, 0, 0); sfx('hit'); } break; }
-            if (q.owner === 'player') {
+            if (b !== BLOCK.AIR && !isW(b) && !isL(b) && !isPortal(b) && !isCrop(b) && b !== BLOCK.TORCH) { if (q.kind === 'pearl') { pearlLand(q); dead = true; } else if (q.kind === 'fire') dead = true; else { q.stuck = 5; q.sd = q.v.clone().normalize().multiplyScalar(.001); q.v.set(0, 0, 0); sfx('hit'); } break; }
+            if (q.kind === 'pearl') { } else if (q.owner === 'player') {
                 const m = projHitMob(q);
                 if (m) {
                     dead = true; sfxAt('mob', m.type + ':hurt', m.pos.x, m.pos.y + .5, m.pos.z); m.flash = .25;
@@ -2961,6 +2964,7 @@ function updateMobs(dt) {
         if (m.type === 'enderman') enderBrain(m, dt, dist, tp);
         if (m.type === 'blaze') { updateBlaze(m, dt, tp, tid, dist); continue; }
         if (m.trade) { m.trade -= dt; if (m.trade <= 0) { m.trade = 0; piglinBarter(m); } }
+        if (m.type === 'enderman' && (liqAt(m.pos.x, m.pos.y + .5, m.pos.z, isW) || liqAt(m.pos.x, m.pos.y + 1.5, m.pos.z, isW))) { m.hp -= 3 * dt; m.flash = .2; m.angry = false; if (Math.random() < dt * 3) enderTeleport(m, m.pos.x, m.pos.z, 6, 16); }
         if (isL(getBlockGlobal(Math.floor(m.pos.x), Math.floor(m.pos.y + .3), Math.floor(m.pos.z)))) { m.hp -= 4 * dt; m.flash = .2; m.vy = Math.max(m.vy, 1); }
         m.t -= dt; m.cd -= dt; m.flash -= dt;
         let speed = 0;
@@ -2978,6 +2982,8 @@ function updateMobs(dt) {
             }
             if (m.walking) speed = m.type === 'pig' ? 1.1 : m.type === 'rabbit' ? 1.6 : m.type === 'horse' ? 1.4 : 0.8;
         }
+        if (dist < .9 && speed > 0) speed = 0;
+        if (dist < .6 && dist > .001) { const pk = (.6 - dist) * Math.min(1, dt * 10) / dist; m.pos.x -= dx * pk; m.pos.z -= dz * pk; }
         if (m.type === 'rabbit' && speed > 0 && m.onGround && Math.random() < .08 * Math.min(dt * 60, 1)) m.vy = 5;
         if ((m.type === 'zombie' || m.type === 'skeleton') && !isNight) {
             let sky = true; for (let yy = Math.floor(m.pos.y) + 2; yy < Math.floor(m.pos.y) + 12; yy++) { const b = getBlockGlobal(Math.floor(m.pos.x), yy, Math.floor(m.pos.z)); if (b !== BLOCK.AIR && b !== BLOCK.LEAVES) { sky = false; break; } }
@@ -3120,8 +3126,9 @@ window.addEventListener('mousedown', (e) => {
         return;
     }
     if (spec) return;
-    if (e.button === 0) { if (attackMob()) return; mouseDown = true; return; }
+    if (e.button === 0) { if (attackMob() || hitBoat()) return; mouseDown = true; return; }
     if (e.button === 2) {
+        { const bt = findBoat(); if (bt) { ridingBoat = bt; sneakPrev = true; toast('Sneak to leave the boat'); return; } }
         const vm = findMob(); if (vm && vm.type === 'villager') { openTrade(vm); return; }
         if (vm && vm.type === 'piglin' && tradePiglin(vm)) return;
         const st = slots[currentSlot];
@@ -3129,6 +3136,9 @@ window.addEventListener('mousedown', (e) => {
         if (st && st.id >= 135 && st.id <= 137) { useBucket(st); return; }
         if (st && st.id === ITEM.FLINTSTEEL) { useFlintSteel(); return; }
         if (st && st.id === 172) { useFirework(); return; }
+        if (st && st.id === ITEM.PEARL) { throwPearl(); return; }
+        if (st && st.id === ITEM.EYE && !(targetBlock && getBlockGlobal(targetBlock.x, targetBlock.y, targetBlock.z) === BLOCK.EFRAME)) { throwEye(); return; }
+        if (st && st.id === 175 && useBoatItem()) return;
         if (st && FOOD[st.id]) { if(eatSelected()) { if(hp<20){hp=Math.min(20,hp+2);drawHearts();} } return; }
     }
     if (!targetBlock) return;
@@ -3243,7 +3253,7 @@ function runCmd(s) {
 // ---- 聊天 ----
 const chatLog = $('chat-log'), chatBox = $('chat-box'), chatInput = $('chat-input');
 function addChat(name, text) {
-    const d = document.createElement('div'); d.className = 'chat-line'; d.textContent = '<' + name + '> ' + text;
+    const d = document.createElement('div'); d.className = 'chat-line'; fillChat(d, name, text);
     chatLog.appendChild(d); while (chatLog.children.length > 50) chatLog.removeChild(chatLog.firstChild);
     setTimeout(() => d.classList.add('old'), 8000);
 }
@@ -3611,7 +3621,7 @@ function drawMap(cv, cxw, czw, scale, big) {
         if (!v || !chunks.has(getChunkKey(Math.floor(v.x / CHUNK_SIZE), Math.floor(v.z / CHUNK_SIZE)))) continue;
         const px = sx(v.x), pz = sz(v.z); if (px < 0 || pz < 0 || px > W || pz > H) continue;
         g.fillStyle = '#ffd23a'; g.fillRect(px - 4, pz - 3, 8, 6); g.fillStyle = '#c03030'; g.fillRect(px - 5, pz - 6, 10, 3);
-        if (big) { g.fillStyle = '#fff'; g.fillText('村莊', px, pz + 18); }
+        if (big) { g.fillStyle = '#fff'; g.fillText(tr('村莊'), px, pz + 18); }
     }
     for (const [id, r] of remotes) {   // 其他玩家
         const px = sx(r.target.x), pz = sz(r.target.z); g.fillStyle = '#4de84d'; g.beginPath(); g.arc(px, pz, big ? 5 : 3, 0, 6.283); g.fill();
@@ -3650,7 +3660,7 @@ function updateMaps(dt) {
     for (const id of Object.keys(TOOLS).map(Number)) if (id < 1000) { TOOLS[id + 1000] = TOOLS[id]; NAMES[id + 1000] = '附魔' + NAMES[id]; }
     for (let id = 120; id <= 127; id++) { DEF[id + 1000] = DEF[id] + 1; NAMES[id + 1000] = '附魔' + NAMES[id]; }
     for (const [k, a] of [['head', 120], ['chest', 121], ['legs', 122], ['feet', 123]]) ARMOR_OK[k].push(a + 1000, a + 1004);
-    ARMOR_OK.chest.push(171);
+    ARMOR_OK.chest.push(171); RECIPES_3.push({ p: ['P R'.replace('R', 'P'), 'PPP'], k: { P: BLOCK.PLANKS }, out: { id: 175, n: 1 } }); NAMES[175] = '船';
 }
 const isEnchantable = id => id < 1000 && (!!TOOLS[id] || (id >= 120 && id <= 127));
 function openMenu(render) {
@@ -3716,7 +3726,7 @@ function useFirework() {
 }
 let cmdOpen = false;
 const uiHidden = () => document.getElementById('ui-layer').classList.contains('hidden');
-function setMode(m, quiet) { gmode = m; godMode = m >= 2; spec = m === 3; player.vel.y = 0; player.fallFrom = player.pos.y; if (!quiet) toast(['', '生存模式', '創造模式', '旁觀者模式（穿牆飛行，無法互動）'][m]); }
+function setMode(m, quiet) { gmode = m; godMode = m >= 2; spec = m === 3; heartsEl.style.display = hungerEl.style.display = m === 1 ? '' : 'none'; if (m === 1) { drawHearts(); drawHunger(); } player.vel.y = 0; player.fallFrom = player.pos.y; if (!quiet) toast(['', '生存模式', '創造模式', '旁觀者模式（穿牆飛行，無法互動）'][m]); }
 const cssX = document.createElement('style');
 cssX.textContent = `#hud-top{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:none;gap:8px;z-index:21}
 .hb{background:rgba(0,0,0,.55);border:2px solid #aaa;color:#fff;font-family:'VT323',monospace;font-size:22px;padding:2px 12px;cursor:pointer}
@@ -3814,6 +3824,346 @@ if (isMobile) {
     cv.addEventListener('touchend', le); cv.addEventListener('touchcancel', le);
     hotEls.forEach((el, i) => el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); selectSlot(i); }, NP));
 }
+const pearlGeo = new THREE.SphereGeometry(.16, 8, 6), pearlMat = new THREE.MeshBasicMaterial({ color: 0x1fae8f });
+function throwPearl() {
+    const st = slots[currentSlot]; if (!st || st.id !== ITEM.PEARL) return; useSel();
+    _dir.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize(); const c = camera.position;
+    spawnProj('pearl', 'player', c.x + _dir.x * .5, c.y + _dir.y * .5 - .1, c.z + _dir.z * .5, _dir.x * 24, _dir.y * 24, _dir.z * 24, 0);
+    const q = projs[projs.length - 1]; q.mesh.geometry = pearlGeo; q.mesh.material = pearlMat; sfx('throw');
+}
+function pearlLand(q) {
+    let x = q.p.x, y = q.p.y, z = q.p.z; const n = q.v.clone().normalize();
+    for (let i = 0; i < 30 && boxHit(_wp.set(x, y, z), .6, 1.8); i++) { x -= n.x * .1; y -= n.y * .1; z -= n.z * .1; }
+    player.pos.set(x, y, z); let k = 0; while (checkCollision(player.pos) && k++ < 8) player.pos.y += .5;
+    player.vel.set(0, 0, 0); player.kx = player.kz = 0; player.fallFrom = player.pos.y; updateChunks(player.pos, true); sfx('portal', 0, .4);
+    if (!godMode) hurt(5, undefined, undefined, true);
+}
+const eyes = [], eyeGeo = new THREE.SphereGeometry(.18, 8, 6), eyeMat = new THREE.MeshBasicMaterial({ color: 0x2fe0a8 });
+function throwEye() {
+    const st = slots[currentSlot]; if (!st || st.id !== ITEM.EYE) return;
+    if (player.pos.x >= NETHER_ZONE || player.pos.x <= END_ZONE) { toast('The eye fizzles out...'); return; }
+    const s = locateStruct('stronghold', player.pos.x, player.pos.z); if (!s) { toast('The eye finds nothing.'); return; }
+    useSel(); const dx = s.x - player.pos.x, dz = s.z - player.pos.z, d = Math.hypot(dx, dz) || 1, m = new THREE.Mesh(eyeGeo, eyeMat);
+    m.position.set(player.pos.x, player.pos.y + 1.6, player.pos.z); scene.add(m);
+    eyes.push({ m, x0: player.pos.x, y0: player.pos.y + 1.6, z0: player.pos.z, ux: dx / d, uz: dz / d, run: Math.min(12, d), t: 0 }); sfx('throw');
+}
+function eyeTick(dt) {
+    for (let i = eyes.length - 1; i >= 0; i--) {
+        const e = eyes[i]; e.t += dt; const f = Math.min(1, e.t / 1.6), h = e.t < 1.6 ? 3.2 * Math.sin(f * Math.PI / 2) : 3.2 - 6 * (e.t - 1.6) * (e.t - 1.6);
+        e.m.position.set(e.x0 + e.ux * e.run * f, e.y0 + h, e.z0 + e.uz * e.run * f);
+        if (e.t > 2.4) { const p = e.m.position; if (Math.random() < .8) spawnDrop(ITEM.EYE, 1, p.x, p.y, p.z); else fwBurst(p.x, p.y, p.z, 20); scene.remove(e.m); eyes.splice(i, 1); }
+    }
+}
+const boats = []; let ridingBoat = null, sneakPrev = false; const gbk = (x, y, z) => getBlockGlobal(x, y, z);
+function placeBoat(x, y, z) {
+    const g = new THREE.Group(); g.add(cbox(.9, .1, 1.6, 0, .05, 0, '#8a6a3a'), cbox(.1, .45, 1.6, -.45, .3, 0, '#9a7a44'), cbox(.1, .45, 1.6, .45, .3, 0, '#9a7a44'), cbox(.9, .45, .1, 0, .3, .75, '#9a7a44'), cbox(.9, .45, .1, 0, .3, -.75, '#9a7a44'));
+    scene.add(g); g.position.set(x, y, z); boats.push({ g, pos: new THREE.Vector3(x, y, z), vy: 0, sp: 0 });
+}
+function findBoat() {
+    _dir.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize(); const cp = camera.position;
+    for (const b of boats) { const cx = b.pos.x - cp.x, cy = b.pos.y + .3 - cp.y, cz = b.pos.z - cp.z, t = cx * _dir.x + cy * _dir.y + cz * _dir.z; if (t > 0 && t < 4.5 && Math.hypot(cx - _dir.x * t, cy - _dir.y * t, cz - _dir.z * t) < 1) return b; }
+    return null;
+}
+function hitBoat() { const b = findBoat(); if (!b) return false; if (ridingBoat === b) ridingBoat = null; scene.remove(b.g); boats.splice(boats.indexOf(b), 1); spawnDrop(175, 1, b.pos.x, b.pos.y + .5, b.pos.z); return true; }
+function useBoatItem() {
+    const h = liquidRay(); if (!h || !isW(h.b)) { toast('Place the boat on water'); return true; }
+    let y = h.y; while (isW(gbk(h.x, y + 1, h.z))) y++; placeBoat(h.x + .5, y + .85, h.z + .5); useSel(); return true;
+}
+function boatTick(dt) {
+    const sn = !!(keys['ControlLeft'] || keys['ControlRight']);
+    for (const b of boats) {
+        const bx = Math.floor(b.pos.x), bz = Math.floor(b.pos.z); let by = Math.floor(b.pos.y + .3);
+        if (isW(gbk(bx, by, bz)) || isW(gbk(bx, by - 1, bz))) { if (!isW(gbk(bx, by, bz))) by--; while (isW(gbk(bx, by + 1, bz))) by++; b.pos.y += (by + .85 - b.pos.y) * Math.min(1, dt * 8); b.vy = 0; }
+        else { b.vy -= 20 * dt; b.pos.y += b.vy * dt; const bl = gbk(bx, Math.floor(b.pos.y), bz); if (bl !== 0 && !isW(bl)) { b.pos.y = Math.floor(b.pos.y) + 1; b.vy = 0; } }
+        if (ridingBoat === b) {
+            b.sp += ((keys['KeyW'] ? 7 : keys['KeyS'] ? -3 : 0) - b.sp) * Math.min(1, dt * 2.5); b.g.rotation.y = yaw;
+            const ox = b.pos.x, oz = b.pos.z; b.pos.x += -Math.sin(yaw) * b.sp * dt; if (boxHit(b.pos, .9, .5)) { b.pos.x = ox; b.sp *= .5; }
+            b.pos.z += -Math.cos(yaw) * b.sp * dt; if (boxHit(b.pos, .9, .5)) { b.pos.z = oz; b.sp *= .5; }
+        } else b.sp *= .9;
+        b.g.position.copy(b.pos);
+    }
+    if (ridingBoat && sn && !sneakPrev) { const b = ridingBoat; ridingBoat = null; player.pos.set(b.pos.x, b.pos.y + 1.2, b.pos.z); player.vel.set(0, 0, 0); }
+    sneakPrev = sn;
+}
+function tpTo(x, y, z) {
+    player.pos.set(x + .5, y + 1, z + .5); player.vel.set(0, 0, 0); player.kx = player.kz = 0; updateChunks(player.pos, true); flushAll();
+    let n = 0; while (checkCollision(player.pos) && n++ < 70) player.pos.y += 1; player.fallFrom = player.pos.y; toast('Teleported');
+}
+function fillChat(d, name, text) {
+    if (name === '系統') { name = tr(name); text = tr(text); }
+    d.appendChild(document.createTextNode('<' + name + '> '));
+    for (const part of text.split(/(X\s*-?\d+\s+Y\s*-?\d+\s+Z\s*-?\d+)/)) {
+        const m = /^X\s*(-?\d+)\s+Y\s*(-?\d+)\s+Z\s*(-?\d+)$/.exec(part);
+        if (!m) { d.appendChild(document.createTextNode(part)); continue; }
+        const a = document.createElement('span'); a.className = 'coord'; a.textContent = part; a.title = 'Click to teleport';
+        a.onclick = () => { tpTo(+m[1], +m[2], +m[3]); closeChat(true); }; d.appendChild(a);
+    }
+}
+// ---- 語言（預設英文，可切換繁體中文；設定存在瀏覽器）----
+let LANG = 'en'; try { LANG = localStorage.getItem('wmc_lang') || 'en'; } catch (e) {}
+document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-TW';
+const cssL = document.createElement('style'); cssL.textContent = '.coord{pointer-events:auto;cursor:pointer;color:#6cf;text-decoration:underline}'; document.head.appendChild(cssL);
+const EXACT = new Map(`登入帳號=>Sign in
+登入=>Log in
+註冊新帳號=>Create account
+登出=>Log out
+繼續遊戲 (單人)=>Continue (singleplayer)
+新單人遊戲=>New singleplayer game
+建立房間 (多人)=>Host room (multiplayer)
+加入=>Join
+回到遊戲 (Click to Play)=>Back to game (click to play)
+儲存遊戲=>Save game
+儲存並回主選單=>Save and quit to menu
+帳號 (2~12 字)=>Username (2-12 chars)
+密碼 (至少 4 字)=>Password (4+ chars)
+房間代碼=>Room code
+輸入訊息，Enter 送出，Esc 取消=>Type a message, Enter to send, Esc to cancel
+世界地圖　(M 關閉　滾輪縮放)=>World map (M closes, wheel zooms)
+你死了！=>You died!
+處理中...=>Working...
+帳號需 2~12 字，只能用中英文、數字、底線、減號=>Username: 2-12 chars, letters, digits, _ or -
+密碼至少 4 個字=>Password needs 4+ characters
+這個帳號已被註冊=>Username already taken
+帳號或密碼錯誤=>Wrong username or password
+建立房間中...=>Creating room...
+請輸入 5 碼房間代碼=>Enter the 5-character room code
+連線中...=>Connecting...
+找不到房間，請確認代碼=>Room not found, check the code
+連線逾時，請確認代碼或稍後再試=>Connection timed out
+找不到存檔=>Save not found
+Enter 聊天、/ 輸入指令、T 指令選單、/gamemode 1|2|3=>Enter: chat, /: command, T: command menu, /gamemode 1|2|3
+F4 切換視角=>F4 change view
+按住右鍵：盾牌格擋=>Hold right click: block with shield
+桶子右鍵：取/放水與岩漿=>Bucket right click: pick up/place liquid
+R 穿戴裝備=>R equip armor
+M 大地圖=>M big map
+E 物品欄 / 2x2合成=>E inventory / 2x2 crafting
+Q 丟棄 (Ctrl+Q 整組)=>Q drop (Ctrl+Q stack)
+右鍵拿食物：食用=>Right click food: eat
+左鍵攻擊生物=>Left click: attack
+N 音效開關=>N sound on/off
+數字鍵切換快捷列=>Number keys: hotbar
+裝備 (頭/胸/腿/靴/盾，點擊穿脫，R 快速穿戴)=>Equipment (click to wear/take off, R quick-equip)
+合成=>Crafting
+物品欄=>Inventory
+頭=>Head
+胸=>Chest
+腿=>Legs
+靴=>Feet
+盾=>Shield
+創造模式物品（左鍵一組、右鍵一個；手上有東西時點這裡＝丟掉）=>Creative items (left: stack, right: one; click here with an item to delete)
+終界龍=>Ender Dragon
+關閉=>Close
+系統=>System
+房主=>Host
+玩家=>Player
+村莊=>Village
+✦ 暴擊！=>✦ Critical hit!
+☰ 指令=>☰ Commands
+指令選單=>Command menu
+遊戲模式=>Game mode
+生存=>Survival
+創造=>Creative
+旁觀=>Spectator
+全員模式（房主）=>All players (host)
+全員生存=>All Survival
+全員創造=>All Creative
+全員旁觀=>All Spectator
+顯示距離=>Render distance
+定位=>Locate
+地獄堡壘=>Nether Fortress
+豬布林堡壘=>Bastion
+終界傳送門=>End Portal
+古城=>Ancient City
+終界城=>End City
+召喚／事件（房主）=>Summon / events (host)
+伏守者=>Warden
+掠奪者=>Pillager
+女巫=>Witch
+劫毀獸=>Ravager
+襲擊=>Raid
+畫面=>Display
+光追陰影=>RT shadows
+光影=>Shaders
+傳送到玩家=>Teleport to player
+按鍵設定=>Key bindings
+按鍵設定（點按鈕後按下新按鍵，Esc 取消）=>Key bindings (click a button, then press a key; Esc cancels)
+請按下按鍵…=>Press a key…
+重設預設=>Reset
+完成=>Done
+前進=>Forward
+後退=>Back
+向左=>Left
+向右=>Right
+跳躍／上升=>Jump / ascend
+跑步=>Sprint
+蹲下／下降=>Sneak / descend
+丟棄物品=>Drop item
+穿戴裝備=>Equip armor
+大地圖=>Big map
+音效開關=>Sound toggle
+光影開關=>Shader toggle
+切換視角=>Change view
+除錯資訊=>Debug info
+指令選單=>Command menu
+音效：開=>Sound: on
+音效：關=>Sound: off
+光影：開=>Shaders: on
+光影：關=>Shaders: off
+第一人稱=>First person
+第二人稱（看著自己的正面）=>Second person (front view)
+第三人稱（背後視角）=>Third person (back view)
+不能把方塊放在自己身上=>Can't place a block inside yourself
+只能在夜晚睡覺=>You can only sleep at night
+你睡了一覺，天亮了=>You slept through the night
+重生點已設定（白天無法睡覺）=>Spawn point set (can't sleep by day)
+你睡了一覺，天亮了（重生點已設定）=>You slept (spawn point set)
+這個世界的床會爆炸！=>Beds explode in this dimension!
+你的床不見了，回到世界出生點=>Your bed is gone, back to world spawn
+已儲存遊戲=>Game saved
+儲存失敗（瀏覽器儲存空間不足或被停用）=>Save failed (storage full or disabled)
+傳送門已開啟=>Portal lit
+水在地獄蒸發了=>The water evaporates in the Nether
+你進入了地獄=>You entered the Nether
+你回到了主世界=>You returned to the Overworld
+你進入了終界=>You entered the End
+終界傳送門已啟動！=>End portal activated!
+終界龍出現了！=>The Ender Dragon appeared!
+終界龍被擊敗了！=>The Ender Dragon was defeated!
+沒有箭矢=>No arrows
+豬布林正在檢查金錠…=>The piglin is inspecting the gold…
+只有房主可以和豬布林交易=>Only the host can barter with piglins
+需要鎬子才會掉落=>Needs a pickaxe to drop
+需要石鎬以上才會掉落=>Needs a stone pickaxe or better
+需要鐵鎬以上才會掉落=>Needs an iron pickaxe or better
+需要鑽石鎬才會掉落=>Needs a diamond pickaxe
+工具不對，沒有掉落物=>Wrong tool, no drops
+村莊遭到襲擊了！=>The village is under raid!
+襲擊勝利！=>Raid victory!
+滑翔中（看向下方加速，右鍵煙火加速）=>Gliding (look down to speed up, right click a firework to boost)
+生存模式=>Survival mode
+創造模式=>Creative mode
+旁觀者模式（穿牆飛行，無法互動）=>Spectator mode (fly through walls, no interaction)
+多人遊戲中只有房主可以切換模式=>Only the host can change game modes
+用法：/gamemode 1(生存) | 2(創造) | 3(旁觀者) [玩家名|@a]=>Usage: /gamemode 1 (survival) | 2 (creative) | 3 (spectator) [player|@a]
+用法：/tp 玩家名字=>Usage: /tp playerName
+附近找不到=>Nothing found nearby
+只有房主可以開始襲擊=>Only the host can start raids
+襲擊進行中=>A raid is already in progress
+只有房主可以召喚=>Only the host can summon
+農夫=>Farmer
+屠夫=>Butcher
+牧師=>Cleric
+鐵匠=>Blacksmith
+草方塊=>Grass Block
+泥土=>Dirt
+石頭=>Stone
+圓石=>Cobblestone
+原木=>Log
+木板=>Planks
+樹葉=>Leaves
+磚塊=>Bricks
+沙子=>Sand
+玻璃=>Glass
+合成台=>Crafting Table
+乾草捆=>Hay Bale
+熟豬肉=>Cooked Porkchop
+熟雞肉=>Cooked Chicken
+熟牛肉=>Steak
+熟羊肉=>Cooked Mutton
+小麥=>Wheat
+綠寶石=>Emerald
+小麥種子=>Wheat Seeds
+麵包=>Bread
+鐵錠=>Iron Ingot
+熟兔肉=>Cooked Rabbit
+床=>Bed
+土徑=>Dirt Path
+耕地=>Farmland
+燈=>Lamp
+木棒=>Stick
+鐵頭盔=>Iron Helmet
+鐵胸甲=>Iron Chestplate
+鐵護腿=>Iron Leggings
+鐵靴子=>Iron Boots
+煤炭礦=>Coal Ore
+鐵礦石=>Iron Ore
+煤炭=>Coal
+鑽石礦=>Diamond Ore
+箱子=>Chest
+鑽石=>Diamond
+鑽石頭盔=>Diamond Helmet
+鑽石胸甲=>Diamond Chestplate
+鑽石護腿=>Diamond Leggings
+鑽石靴子=>Diamond Boots
+盾牌=>Shield
+岩漿=>Lava
+黑曜石=>Obsidian
+桶子=>Bucket
+水桶=>Water Bucket
+岩漿桶=>Lava Bucket
+地獄岩=>Netherrack
+靈魂沙=>Soul Sand
+螢石=>Glowstone
+礫石=>Gravel
+燧石=>Flint
+打火石=>Flint and Steel
+終界之眼=>Eye of Ender
+終界珍珠=>Ender Pearl
+弓=>Bow
+箭矢=>Arrow
+烈焰棒=>Blaze Rod
+烈焰粉=>Blaze Powder
+金錠=>Gold Ingot
+骨頭=>Bone
+地獄磚=>Nether Bricks
+磨製黑石磚=>Polished Blackstone Bricks
+金磚=>Gold Block
+終界傳送門框架=>End Portal Frame
+終界傳送門框架（已放眼）=>End Portal Frame (with eye)
+石磚=>Stone Bricks
+終界石=>End Stone
+火把=>Torch
+深板岩磚=>Deepslate Bricks
+幽匿方塊=>Sculk
+靈魂燈=>Soul Lamp
+附魔台=>Enchanting Table
+書櫃=>Bookshelf
+鐵砧=>Anvil
+龍蛋=>Dragon Egg
+紫珀塊=>Purpur Block
+弩=>Crossbow
+鞘翅=>Elytra
+煙火火箭=>Firework Rocket
+書=>Book
+附魔書=>Enchanted Book
+船=>Boat`.split('\n').map(l => l.split('=>')));
+const MODEN = { 生存: 'Survival', 創造: 'Creative', 旁觀者: 'Spectator' }, TIEREN = { 木製: 'Wooden', 石製: 'Stone', 鐵製: 'Iron', 鑽石: 'Diamond' }, KINDEN = { 鎬: 'Pickaxe', 斧: 'Axe', 鏟: 'Shovel', 劍: 'Sword', 鋤: 'Hoe' };
+const RX = [[/^房間代碼：(.*)$/, 'Room code: $1'], [/^襲擊！第 (\d+) \/ 3 波$/, 'Raid! Wave $1 / 3'], [/^連線錯誤：(.*)$/, 'Connection error: $1'], [/^已傳送到 (.*)$/, 'Teleported to $1'], [/^找不到玩家：(.*)$/, 'Player not found: $1'],
+    [/^最近的位置：(.*)（約 (\d+) 格）$/, 'Nearest: $1 (about $2 blocks)'], [/^最近的古城：(.*)（約 (\d+) 格）$/, 'Nearest ancient city: $1 (about $2 blocks)'], [/^終界城：(X .*?)（.*）$/, 'End City: $1 (outer island; bridge across, the ship holds an elytra)'],
+    [/^(.*) 已切換為(.*)模式$/, (m, a, b) => a + ' is now in ' + (MODEN[b] || b) + ' mode'], [/^所有人已切換為(.*)模式$/, (m, b) => 'Everyone is now in ' + (MODEN[b] || b) + ' mode'], [/^未知指令：(.*)$/, 'Unknown command: $1'],
+    [/^顯示距離已設為 (\d+) 區塊$/, 'Render distance set to $1 chunks'], [/^目前顯示距離：(\d+) 區塊.*$/, 'Render distance: $1 chunks (usage: /rd 2-16)'], [/^(.+) 村民　綠寶石：(\d+)$/, (m, p, n) => (EXACT.get(p) || p) + ' Villager　Emeralds: ' + n]];
+function tr(s) {
+    if (LANG !== 'en' || !/[\u3000-\u9fff\uff00-\uffef]/.test(s)) return s;
+    const t = s.trim(), e = EXACT.get(t); if (e !== undefined) return s.replace(t, e);
+    for (const [re, r] of RX) if (re.test(t)) return t.replace(re, r);
+    return s;
+}
+function trName(v) { if (v.startsWith('附魔')) return 'Enchanted ' + trName(v.slice(2)); const m = /^(木製|石製|鐵製|鑽石)(鎬|斧|鏟|劍|鋤)$/.exec(v); return m ? TIEREN[m[1]] + ' ' + KINDEN[m[2]] : tr(v); }
+if (LANG === 'en') {
+    for (const k of Object.keys(NAMES)) NAMES[k] = trName(NAMES[k]);
+    const trNode = n => {
+        if (n.nodeType === 3) { const r = tr(n.nodeValue); if (r !== n.nodeValue) n.nodeValue = r; }
+        else if (n.nodeType === 1) { for (const a of ['placeholder', 'title']) { const v = n.getAttribute(a); if (v) { const r = tr(v); if (r !== v) n.setAttribute(a, r); } } n.childNodes.forEach(trNode); }
+    };
+    trNode(document.body);
+    new MutationObserver(rs => { for (const r of rs) { if (r.type === 'childList') r.addedNodes.forEach(trNode); else trNode(r.target); } }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+}
+for (const id of ['auth', 'lobby', 'pause']) {
+    const b = document.createElement('div'); b.className = 'mc-btn'; b.textContent = LANG === 'en' ? 'Language: English' : '語言：繁體中文';
+    b.onclick = () => { try { saveGame(false); localStorage.setItem('wmc_lang', LANG === 'en' ? 'zh' : 'en'); } catch (e) {} location.reload(); };
+    document.getElementById(id).appendChild(b);
+}
 function gameLoop() {
     requestAnimationFrame(gameLoop);
     if (devOpen) return;   // 偵測到開發者工具時暫停遊戲
@@ -3857,7 +4207,7 @@ function gameLoop() {
         renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
     } else renderer.render(scene, cam);
 }
-    if (!invOpen && !camView) { handCam.aspect = camera.aspect; handCam.updateProjectionMatrix(); renderer.autoClear = false; renderer.clearDepth(); renderer.render(handScene, handCam); renderer.autoClear = true; }
+    if (!invOpen && !camView && !spec) { handCam.aspect = camera.aspect; handCam.updateProjectionMatrix(); renderer.autoClear = false; renderer.clearDepth(); renderer.render(handScene, handCam); renderer.autoClear = true; }
 }
 
 window.addEventListener('resize', () => {
