@@ -2057,7 +2057,7 @@ function spawn() {
     player.fallFrom = player.pos.y;
 }
 function die() {
-    witherT = 0; burnT = 0; bowDrawing = false; ridingBoat = null;
+    witherT = 0; burnT = 0; bowDrawing = false; leaveBoat();
     sfx('death'); dropAll(); clearZombies(); hp = 20; drawHearts(); mining = null; mouseDown = false;
     spawn();
     document.getElementById('mc-title').textContent = '你死了！';
@@ -2159,8 +2159,8 @@ function updatePhysics(dt) {
     stepTick(dt, _move.lengthSq() > 0 && !godMode, speed, sneak);
     if (player.pos.y < -10) hurt(20, undefined, undefined, true);
 
-    if (ridingBoat) { player.pos.set(ridingBoat.pos.x, ridingBoat.pos.y + .1, ridingBoat.pos.z); player.vel.set(0, 0, 0); player.fallFrom = player.pos.y; player.onGround = true; }
-    camera.position.set(player.pos.x, player.pos.y + (sneak ? 1.3 : 1.6), player.pos.z);
+    if (ridingBoat) rideSync();
+    camera.position.set(player.pos.x, player.pos.y + (ridingBoat ? .95 : sneak ? 1.3 : 1.6), player.pos.z);
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
 }
@@ -2959,6 +2959,11 @@ function updateMobs(dt) {
             }
             removeMob(i); continue;
         }
+        if (m.boat) {
+            const bi = m.boat.seat.indexOf('#' + m.nid);
+            if (bi < 0 || !boats.includes(m.boat)) m.boat = null;
+            else { const o = seatXZ(m.boat, bi); m.pos.set(m.boat.pos.x + o[0], m.boat.pos.y + .1, m.boat.pos.z + o[1]); m.vy = 0; m.ang = m.boat.yaw + Math.PI; m.g.position.copy(m.pos); m.g.rotation.y = m.ang; animMob(m, false, dt); continue; }
+        }
         if (!chunkLoaded(m.pos.x, m.pos.z)) continue;
         if (m.type === 'dragon') { updateDragon(m, dt, tp, tid); continue; }
         if (m.type === 'enderman') enderBrain(m, dt, dist, tp);
@@ -3128,7 +3133,7 @@ window.addEventListener('mousedown', (e) => {
     if (spec) return;
     if (e.button === 0) { if (attackMob() || hitBoat()) return; mouseDown = true; return; }
     if (e.button === 2) {
-        { const bt = findBoat(); if (bt) { ridingBoat = bt; sneakPrev = true; toast('Sneak to leave the boat'); return; } }
+        { const bt = findBoat(); if (bt) { rideBoat(bt); return; } }
         const vm = findMob(); if (vm && vm.type === 'villager') { openTrade(vm); return; }
         if (vm && vm.type === 'piglin' && tradePiglin(vm)) return;
         const st = slots[currentSlot];
@@ -3290,6 +3295,7 @@ function sendSnapshots() {
     const r2 = v => Math.round(v * 100) / 100;
     netSend({ t: 'ms', tod: Math.round(tod * 10000) / 10000, m: mobs.map(m => [m.nid, m.type, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.ang), m.flash > 0 ? 1 : 0, m.prof === undefined ? 0 : m.prof]) });
     if (projs.length || hadProjs) { hadProjs = projs.length > 0; const r4 = v => Math.round(v * 10000) / 10000; netSend({ t: 'ps', p: projs.map(q => { const v = q.stuck > 0 ? q.sd : q.v; return [q.id, q.kind === 'fire' ? 1 : 0, r2(q.p.x), r2(q.p.y), r2(q.p.z), r4(v.x), r4(v.y), r4(v.z), q.by || '']; }) }); }   // 箭矢與火球讓所有人都看得到
+    if (boats.length || hadBoats) { hadBoats = boats.length > 0; netSend({ t: 'bs', b: boats.map(b => [b.nid, r2(b.pos.x), r2(b.pos.y), r2(b.pos.z), r2(b.yaw), b.seat[0] || '', b.seat[1] || '']) }); }
     netSend({ t: 'ds', d: drops.map(d => [d.nid, d.id, d.n, r2(d.pos.x), r2(d.pos.y), r2(d.pos.z), d.delay <= 0 ? 1 : 0]) });
 }
 
@@ -3369,6 +3375,7 @@ function onMsg(m, conn) {
     else if (m.t === 'ch') { chestData.set(m.k, m.a); if (isHost) netSend(m, conn); }
     else if (isClient && m.t === 'ms') applyMobSnap(m);
     else if (isClient && m.t === 'ps') applyProjSnap(m);
+    else if (isClient && m.t === 'bs') applyBoatSnap(m);
     else if (isClient && m.t === 'ds') applyDropSnap(m.d);
     else if (isClient && m.t === 'got') { const left = addItem(m.id, m.n); if (left > 0) throwItem(m.id, left); }
     else if (isClient && m.t === 'hurt') hurt(+m.n || 0, m.fx, m.fz);
@@ -3401,6 +3408,11 @@ function onMsg(m, conn) {
     }
     else if (m.t === 'ph') { const id = isHost ? conn.peer : m.id, r = remotes.get(id); if (r) { r.flashT = .3; setFlash(r, true); } if (isHost) netSend({ t: 'ph', id }, conn); }
     else if (isHost && m.t === 'sl') tod = 0.03;
+    else if (isHost && m.t === 'bp') { if ([m.x, m.y, m.z].every(Number.isFinite) && boats.length < 30) placeBoat(m.x, m.y, m.z); }
+    else if (isHost && m.t === 'bb') { const b = boats.find(b => b.nid === m.nid); if (b) takeSeat(b, conn.peer); }
+    else if (isHost && m.t === 'bd') { for (const b of boats) b.seat = b.seat.map(x => x === conn.peer ? null : x); }
+    else if (isHost && m.t === 'bx') { const b = boats.find(b => b.nid === m.nid); if (b) removeBoat(b); }
+    else if (isHost && m.t === 'bi') { const b = boats.find(b => b.nid === m.nid); if (b && b.seat[0] === conn.peer && Number.isFinite(m.yaw)) b.inp = { yaw: m.yaw, f: Math.max(-1, Math.min(1, +m.f || 0)) }; }
 }
 function netTick(dt) {
     if (!started) return;
@@ -3408,10 +3420,10 @@ function netTick(dt) {
     if (netT <= 0 && conns.length) {
         netT = 0.1;
         netSend({ t: 'p', id: myId, x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw, sp: spec ? 1 : 0, nm: myName, ar: ARMOR_KEYS.map(k => armor[k] ? armor[k].id : 0) });
-        if (isHost) sendSnapshots();
+        if (isHost) sendSnapshots(); else if (ridingBoat && ridingBoat.seat[0] === myId) netSend({ t: 'bi', nid: ridingBoat.nid, yaw, f: keys['KeyW'] ? 1 : keys['KeyS'] ? -1 : 0 });
     }
     const k = Math.min(1, dt * 10);
-    for (const r of remotes.values()) { const mv = r.g.position.distanceToSquared(r.target) > .0009; r.g.position.lerp(r.target, k); r.g.rotation.y += (r.yaw - r.g.rotation.y) * k; animMob(r, mv, dt); if (r.flashT > 0) { r.flashT -= dt; if (r.flashT <= 0) setFlash(r, false); } }
+    for (const [rid, r] of remotes) { const sit = sitIds.has(rid); if (sit) r.target.y -= .55; const mv = r.g.position.distanceToSquared(r.target) > .0009; r.g.position.lerp(r.target, k); if (sit) r.target.y += .55; r.g.rotation.y += (r.yaw - r.g.rotation.y) * k; animMob(r, mv, dt); if (sit) r.g.userData.legs.slice(0, 2).forEach(l => l.p.rotation.x = -1.45); if (r.flashT > 0) { r.flashT -= dt; if (r.flashT <= 0) setFlash(r, false); } }
 }
 let curPeer = null;
 function freshPeer(id) { if (curPeer) { try { curPeer.destroy(); } catch (e) {} } curPeer = id ? new Peer(id) : new Peer(); return curPeer; }
@@ -3568,6 +3580,7 @@ function updateView(dt) {
     selfR.g.position.copy(player.pos); selfR.g.rotation.y = yaw + Math.PI;
     const mv = Math.hypot(player.pos.x - _lx, player.pos.z - _lz) > .002; _lx = player.pos.x; _lz = player.pos.z;
     animMob(selfR, mv, dt); setAvatarArmor(selfR, ARMOR_KEYS.map(k => armor[k] ? armor[k].id : 0));
+    if (ridingBoat) { selfR.g.userData.legs.slice(0, 2).forEach(l => l.p.rotation.x = -1.45); selfR.g.position.y -= .55; }
     if (selfR.flashT > 0) { selfR.flashT -= dt; if (selfR.flashT <= 0) setFlash(selfR, false); }
     camera.getWorldDirection(_vd); if (camView === 2) _vd.negate();   // 第三人稱在背後；第二人稱在正前方
     const eye = camera.position; let dist = 4;
@@ -3854,35 +3867,75 @@ function eyeTick(dt) {
         if (e.t > 2.4) { const p = e.m.position; if (Math.random() < .8) spawnDrop(ITEM.EYE, 1, p.x, p.y, p.z); else fwBurst(p.x, p.y, p.z, 20); scene.remove(e.m); eyes.splice(i, 1); }
     }
 }
-const boats = []; let ridingBoat = null, sneakPrev = false; const gbk = (x, y, z) => getBlockGlobal(x, y, z);
-function placeBoat(x, y, z) {
+const boats = [], sitIds = new Set(), NOBOAT = new Set(['dragon', 'blaze', 'villager', 'warden', 'ravager', 'enderman']); let ridingBoat = null, sneakPrev = false, boatCool = 0, hadBoats = false;
+const gbk = (x, y, z) => getBlockGlobal(x, y, z);
+function makeBoat(nid, x, y, z) {
     const g = new THREE.Group(); g.add(cbox(.9, .1, 1.6, 0, .05, 0, '#8a6a3a'), cbox(.1, .45, 1.6, -.45, .3, 0, '#9a7a44'), cbox(.1, .45, 1.6, .45, .3, 0, '#9a7a44'), cbox(.9, .45, .1, 0, .3, .75, '#9a7a44'), cbox(.9, .45, .1, 0, .3, -.75, '#9a7a44'));
-    scene.add(g); g.position.set(x, y, z); boats.push({ g, pos: new THREE.Vector3(x, y, z), vy: 0, sp: 0 });
+    scene.add(g); g.position.set(x, y, z);
+    const b = { nid, g, pos: new THREE.Vector3(x, y, z), tp: new THREE.Vector3(x, y, z), yaw: 0, ty: 0, vy: 0, sp: 0, seat: [null, null], inp: { yaw: 0, f: 0 } }; boats.push(b); return b;
 }
+const placeBoat = (x, y, z) => makeBoat(nidC++, x, y, z);
+function removeBoat(b) { if (ridingBoat === b) ridingBoat = null; scene.remove(b.g); boats.splice(boats.indexOf(b), 1); spawnDrop(175, 1, b.pos.x, b.pos.y + .5, b.pos.z); }
+const seatXZ = (b, i) => { const f = i === 0 ? .35 : -.35; return [-Math.sin(b.yaw) * f, -Math.cos(b.yaw) * f]; };
+function takeSeat(b, id) { if (b.seat.includes(id)) return true; let i = b.seat.indexOf(null); if (i < 0) i = b.seat.findIndex(x => x && x[0] === '#'); if (i < 0) return false; b.seat[i] = id; return true; }
 function findBoat() {
     _dir.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize(); const cp = camera.position;
     for (const b of boats) { const cx = b.pos.x - cp.x, cy = b.pos.y + .3 - cp.y, cz = b.pos.z - cp.z, t = cx * _dir.x + cy * _dir.y + cz * _dir.z; if (t > 0 && t < 4.5 && Math.hypot(cx - _dir.x * t, cy - _dir.y * t, cz - _dir.z * t) < 1) return b; }
     return null;
 }
-function hitBoat() { const b = findBoat(); if (!b) return false; if (ridingBoat === b) ridingBoat = null; scene.remove(b.g); boats.splice(boats.indexOf(b), 1); spawnDrop(175, 1, b.pos.x, b.pos.y + .5, b.pos.z); return true; }
+function rideBoat(b) {
+    if (isClient) netSend({ t: 'bb', nid: b.nid }); else if (!takeSeat(b, myId)) { toast('The boat is full'); return; }
+    sneakPrev = true; toast('Sneak to leave the boat');
+}
+function leaveBoat() { const b = ridingBoat; if (!b) return; ridingBoat = null; boatCool = performance.now() + 600; if (isClient) netSend({ t: 'bd' }); else b.seat = b.seat.map(x => x === myId ? null : x); }
+function hitBoat() { const b = findBoat(); if (!b) return false; if (isClient) netSend({ t: 'bx', nid: b.nid }); else removeBoat(b); return true; }
 function useBoatItem() {
     const h = liquidRay(); if (!h || !isW(h.b)) { toast('Place the boat on water'); return true; }
-    let y = h.y; while (isW(gbk(h.x, y + 1, h.z))) y++; placeBoat(h.x + .5, y + .85, h.z + .5); useSel(); return true;
+    let y = h.y; while (isW(gbk(h.x, y + 1, h.z))) y++; const x = h.x + .5, yy = y + .85, z = h.z + .5;
+    if (isClient) netSend({ t: 'bp', x, y: yy, z }); else placeBoat(x, yy, z); useSel(); return true;
+}
+function rideSync() { const b = ridingBoat, i = b.seat.indexOf(myId); if (i < 0) return; const o = seatXZ(b, i); player.pos.set(b.pos.x + o[0], b.pos.y + .1, b.pos.z + o[1]); player.vel.set(0, 0, 0); player.fallFrom = player.pos.y; player.onGround = true; }
+function applyBoatSnap(m) {
+    const seen = new Set(); sitIds.clear();
+    for (const [nid, x, y, z, yw, a, c] of m.b) {
+        seen.add(nid); const b = boats.find(q => q.nid === nid) || makeBoat(nid, x, y, z);
+        b.tp.set(x, y, z); b.ty = yw; b.seat = [a || null, c || null]; for (const q of b.seat) if (q && q[0] !== '#') sitIds.add(q);
+    }
+    for (let i = boats.length - 1; i >= 0; i--) if (!seen.has(boats[i].nid)) { scene.remove(boats[i].g); boats.splice(i, 1); }
+    const mine = boats.find(b => b.seat.includes(myId)) || null;
+    if (mine) { if (!ridingBoat && performance.now() > boatCool) ridingBoat = mine; } else ridingBoat = null;
 }
 function boatTick(dt) {
     const sn = !!(keys['ControlLeft'] || keys['ControlRight']);
-    for (const b of boats) {
-        const bx = Math.floor(b.pos.x), bz = Math.floor(b.pos.z); let by = Math.floor(b.pos.y + .3);
-        if (isW(gbk(bx, by, bz)) || isW(gbk(bx, by - 1, bz))) { if (!isW(gbk(bx, by, bz))) by--; while (isW(gbk(bx, by + 1, bz))) by++; b.pos.y += (by + .85 - b.pos.y) * Math.min(1, dt * 8); b.vy = 0; }
-        else { b.vy -= 20 * dt; b.pos.y += b.vy * dt; const bl = gbk(bx, Math.floor(b.pos.y), bz); if (bl !== 0 && !isW(bl)) { b.pos.y = Math.floor(b.pos.y) + 1; b.vy = 0; } }
-        if (ridingBoat === b) {
-            b.sp += ((keys['KeyW'] ? 7 : keys['KeyS'] ? -3 : 0) - b.sp) * Math.min(1, dt * 2.5); b.g.rotation.y = yaw;
-            const ox = b.pos.x, oz = b.pos.z; b.pos.x += -Math.sin(yaw) * b.sp * dt; if (boxHit(b.pos, .9, .5)) { b.pos.x = ox; b.sp *= .5; }
-            b.pos.z += -Math.cos(yaw) * b.sp * dt; if (boxHit(b.pos, .9, .5)) { b.pos.z = oz; b.sp *= .5; }
-        } else b.sp *= .9;
-        b.g.position.copy(b.pos);
+    if (isClient) {
+        for (const b of boats) { b.pos.lerp(b.tp, Math.min(1, dt * 12)); let d = b.ty - b.yaw; d = ((d + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; b.yaw += d * Math.min(1, dt * 12); b.g.rotation.y = b.yaw; b.g.position.copy(b.pos); }
+    } else {
+        for (const m of mobs) {   // 動物與怪物靠近船會自己坐上去
+            if (m.boat || m.hp <= 0 || NOBOAT.has(m.type)) continue;
+            for (const b of boats) { const i = b.seat.indexOf(null); if (i >= 0 && Math.hypot(m.pos.x - b.pos.x, m.pos.z - b.pos.z) < 1.6 && Math.abs(m.pos.y - b.pos.y) < 1.5) { b.seat[i] = '#' + m.nid; m.boat = b; break; } }
+        }
+        sitIds.clear();
+        for (const b of boats) {
+            b.seat = b.seat.map(x => x === null ? null : x[0] === '#' ? (mobMap.has(+x.slice(1)) ? x : null) : (x === myId || remotes.has(x) ? x : null));
+            if (!b.seat[0] && b.seat[1]) { b.seat[0] = b.seat[1]; b.seat[1] = null; }
+            for (const q of b.seat) if (q && q[0] !== '#') sitIds.add(q);
+            const bx = Math.floor(b.pos.x), bz = Math.floor(b.pos.z); let by = Math.floor(b.pos.y + .3);
+            if (isW(gbk(bx, by, bz)) || isW(gbk(bx, by - 1, bz))) { if (!isW(gbk(bx, by, bz))) by--; while (isW(gbk(bx, by + 1, bz))) by++; b.pos.y += (by + .85 - b.pos.y) * Math.min(1, dt * 8); b.vy = 0; }
+            else { b.vy -= 20 * dt; b.pos.y += b.vy * dt; const bl = gbk(bx, Math.floor(b.pos.y), bz); if (bl !== 0 && !isW(bl)) { b.pos.y = Math.floor(b.pos.y) + 1; b.vy = 0; } }
+            const drv = b.seat[0], inp = drv === myId ? { yaw, f: keys['KeyW'] ? 1 : keys['KeyS'] ? -1 : 0 } : (drv && drv[0] !== '#') ? b.inp : null;
+            if (inp) {
+                b.yaw = inp.yaw; b.sp += ((inp.f > 0 ? 7 : inp.f < 0 ? -3 : 0) - b.sp) * Math.min(1, dt * 2.5);
+                const ox = b.pos.x, oz = b.pos.z; b.pos.x += -Math.sin(b.yaw) * b.sp * dt; if (boxHit(b.pos, .9, .5)) { b.pos.x = ox; b.sp *= .5; }
+                b.pos.z += -Math.cos(b.yaw) * b.sp * dt; if (boxHit(b.pos, .9, .5)) { b.pos.z = oz; b.sp *= .5; }
+            } else b.sp *= .9;
+            b.g.rotation.y = b.yaw; b.g.position.copy(b.pos);
+        }
+        ridingBoat = boats.find(b => b.seat.includes(myId)) || null;
     }
-    if (ridingBoat && sn && !sneakPrev) { const b = ridingBoat; ridingBoat = null; player.pos.set(b.pos.x, b.pos.y + 1.2, b.pos.z); player.vel.set(0, 0, 0); }
+    if (ridingBoat && sn && !sneakPrev) {
+        const b = ridingBoat; leaveBoat(); player.pos.set(b.pos.x, b.pos.y + 1.2, b.pos.z); player.vel.set(0, 0, 0);
+        if (isMobile) { keys.ControlLeft = false; document.querySelectorAll('.mbtn').forEach(x => { if (x.textContent === '蹲') x.classList.remove('on'); }); }
+    }
     sneakPrev = sn;
 }
 function tpTo(x, y, z) {
@@ -4163,6 +4216,18 @@ for (const id of ['auth', 'lobby', 'pause']) {
     const b = document.createElement('div'); b.className = 'mc-btn'; b.textContent = LANG === 'en' ? 'Language: English' : '語言：繁體中文';
     b.onclick = () => { try { saveGame(false); localStorage.setItem('wmc_lang', LANG === 'en' ? 'zh' : 'en'); } catch (e) {} location.reload(); };
     document.getElementById(id).appendChild(b);
+}
+if (isMobile) {
+    const c = document.createElement('style');
+    c.textContent = `#rot{position:fixed;inset:0;background:#000;color:#fff;z-index:100;display:none;align-items:center;justify-content:center;font-size:30px;text-align:center;padding:20px}
+@media (orientation:portrait){body.mobile #rot{display:flex}}
+body.mobile #ui-layer{justify-content:flex-start;overflow-y:auto;padding:6px 0}body.mobile .mc-title{font-size:34px;margin-bottom:8px}body.mobile .mc-btn{padding:5px 20px;font-size:20px;margin-bottom:5px}
+body.mobile #inv-panel,body.mobile #table-panel,body.mobile #chest-panel,body.mobile #creative-panel{transform:scale(.66)}`;
+    document.head.appendChild(c);
+    const r = document.createElement('div'); r.id = 'rot'; r.textContent = LANG === 'en' ? 'Please rotate your phone to landscape' : '請將手機轉為橫向'; document.body.appendChild(r);
+    window.addEventListener('touchend', () => {   // 第一次觸碰時全螢幕並鎖定橫向（iOS Safari 不支援鎖定，只會顯示請轉橫向的提示）
+        try { const el = document.documentElement; (el.requestFullscreen ? el.requestFullscreen() : Promise.resolve()).catch(() => {}).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})); } catch (e) {}
+    }, { once: true });
 }
 function gameLoop() {
     requestAnimationFrame(gameLoop);
